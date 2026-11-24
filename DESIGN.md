@@ -57,7 +57,7 @@ Where it is hosted and its address; the final words; the music (other people's s
 - Walls are the office from the video, not plain panels: posters with words per level, sticky-note boards, a whiteboard with a falling line, a wall clock, filing cabinets, windows, a "BOSS / KEY ONLY" door. Which picture a wall block carries comes from its place on the map (`wallTex` in `render.js`).
 - The last scene is the party, as in the video: an open roof at night with a far Dubai skyline (own shapes, no names), a floor of lit tiles, a DJ capybara behind a DJ desk, friends who join one by one up to 13, then the score screen (`drawParty` in `main.js`).
 - No facts of one party anywhere in the game (no date, time or venue): the parties happen every few months. The end screens say "CAPYBARA PARTY" and capysocial.club.
-- Music is a playlist of 30 short tracks (`../media/dos/game/`, list and sources in its `TRACKS.md`): the next one starts with a level or when one ends, none comes back before all the others played; the party has its own. Other people's songs: a private draft until the user replaces them.
+- Music is a playlist of 29 short tracks (`../media/dos/game/`, list and sources in its `TRACKS.md`): the next one starts with a level or when one ends, none comes back before all the others played; the party has its own. Other people's songs: a private draft until the user replaces them.
 - Files: `main.js` (browser: loop, keys and touch, screens, sounds), `server.mjs` (files, tickets, the replay check, top list, share page and card), `names.js`, `test.mjs` (maps, bot, replays), `test-server.mjs` (honest run accepted, fakes refused). Run: `node server.mjs` (port 4820); `DEV=1` also serves the test bot (`?bot&fast=4`).
 - Open: level names after the app's events (Vinchik, Padel) mean nothing to a new player (the user); easter eggs (a hidden photo of "Kapibara Ivanovich"); where the game is hosted; human balance (only the bot played it).
 
@@ -71,7 +71,7 @@ Where it is hosted and its address; the final words; the music (other people's s
 - Modes: EASY / NORMAL / HARD, picked on the title and kept in the browser. `DIFF` in `sim.js`: damage taken 0.5 / 1 / 1.5, enemy and boss health 0.75 / 1 / 1.25, lives 5 / 3 / 2, final score 0.5 / 1 / 1.5. The mode goes with the run to the server, which replays by that mode's rules. The top list marks E and H.
 - Keys: Ctrl fires like Space; Alt with left and right steps sideways.
 - Wide layout: in a wide window with a mouse the canvas is as wide as the window allows (540 to 960 by 480); the view is the full width and 440 tall, the status bar a 40 px strip, the keys left of it and the guns right. Menus stay in a 270 column in the middle. `layout()` in `main.js` picks it, `setView()` in `render.js` sizes the view.
-- Songs: 30 MP3s in `music/` (8, then 10 more added on 2026-11-24), listed in `music/list.json`; the local server serves the same folder.
+- Songs: 29 MP3s in `music/` (8, then 10 more added on 2026-11-24), listed in `music/list.json`; the local server serves the same folder.
 - Enemy `v`, the video call: an angry smartphone that walks at the player and bites; while it sees the player from under 3.5 tiles, the player walks at 0.55 speed. On every level.
 - Mouse: a click during play locks the pointer; moving turns, the left button fires, Esc unlocks and pauses.
 - The front page has Open Graph tags and `art/og.png` (from `cover()` in `lib/core.mjs`). The site address is written into `index.html`: change it with the domain.
