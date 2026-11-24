@@ -59,17 +59,18 @@ const SFX = {
 };
 const sfx = (n) => SFX[n] && SFX[n]();
 // Music is a playlist: the next track starts with a new level or when one ends, and no track comes back
-// until all the others were played. The party has its own song, and so has a boss (by level; null: the playlist goes on):
+// until all the others were played. The party has its own two songs, and a boss has one (by level; null: the playlist goes on):
 // it starts when the boss wakes up, loops, and the playlist comes back with the next level. No files: silence.
 const BOSS_SONG = ["kish-kukla", "uma-dozor", "kish-okhotnik", "kish-myaso", "agata-tajga"];
-const special = (t) => t.includes(PARTY_SONG) || BOSS_SONG.some((b) => b && t.includes(b));
-const PARTY_SONG = "ruki-18", ORDER = ["ivan-tuchi", "komb-amboy", "lm-rozy", "serd-ne-ponyala", "lyube-atas", "zveri-vse", "kino-krovi", "nau-progulki", "pug-ajsberg", "tatu-dogonyat", "zem-ariv", "kino-vosmi", "mt-vladivostok", "lm-sedaja", "ddt-osen", "splin-vyhoda", "sg-tuman", "ivan-revi", "g312-ostanus", "tatu-soshla", "chajf-ojjo", "nau-krylja", "zveri-dozhdi", "mt-utekay", "sg-lirika", "virus-poproshu", "bi2-serebro", "len-www", "kino-kukushka", "zhuki-batareyka"];
-let played = new Set();
+const special = (t) => PARTY_SONGS.some((p) => t.includes(p)) || BOSS_SONG.some((b) => b && t.includes(b));
+const PARTY_SONGS = ["ruki-18", "serd-ne-ponyala"], ORDER = ["ivan-tuchi", "komb-amboy", "lm-rozy", "lyube-atas", "zveri-vse", "kino-krovi", "nau-progulki", "pug-ajsberg", "tatu-dogonyat", "zem-ariv", "kino-vosmi", "mt-vladivostok", "lm-sedaja", "ddt-osen", "splin-vyhoda", "sg-tuman", "ivan-revi", "g312-ostanus", "tatu-soshla", "chajf-ojjo", "nau-krylja", "zveri-dozhdi", "mt-utekay", "sg-lirika", "virus-poproshu", "bi2-serebro", "len-www", "kino-kukushka", "zhuki-batareyka"];
+let played = new Set(), partyQ = [];
 function playSrc(src, loop = false) { if (!music) { music = new Audio(); music.volume = 0.45; music.addEventListener("ended", () => playMusic()); } played.add(src); music.loop = loop; music.src = src; music.muted = muted; music.play().catch(() => { /* needs a tap first */ }); }
 function bossMusic() { const b = BOSS_SONG[s.level], t = b && tracks.find((x) => x.includes(b)); if (t && !(music && music.loop && music.src.endsWith(t))) playSrc(t, true); return !!t; }
 function playMusic(party) {
   if (!tracks.length) return;
-  if (party) { const p = tracks.find((t) => t.includes(PARTY_SONG)); if (p) return playSrc(p); }
+  if (party) partyQ = PARTY_SONGS.slice(); /* the party: its songs in order, then the playlist goes on with what was not played */
+  while (partyQ.length) { const n = partyQ.shift(), p = tracks.find((t) => t.includes(n)); if (p) return playSrc(p); }
   const pool = tracks.filter((t) => !special(t)).sort((x, y) => { const ix = ORDER.findIndex((o) => x.includes(o)), iy = ORDER.findIndex((o) => y.includes(o)); return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy); });
   if (!pool.length) return; let left = pool.filter((t) => !played.has(t)); if (!left.length) { const last = music && music.src; played = new Set(); left = pool.filter((t) => pool.length < 2 || !(last && last.endsWith(t))); }
   playSrc(left[0]);
@@ -81,7 +82,7 @@ async function loadTop() { try { top = (await api("api/top")).top; online = true
 
 // ---------- a run ----------
 function pushLog(v) { const l = run.log; if (l.length && l[l.length - 2] === v) l[l.length - 1]++; else l.push(v, 1); }
-function enter(state) { roofSet = false; partyParts = []; s = state; prev = { x: s.p.x, y: s.p.y, a: s.p.a }; seen = new Set(); parts = []; booms = []; setTheme(LEVELS[s.level], s.level); s.shownLevel = s.level; scr = "play"; paused = false; acc = 0; lastSongLevel = s.level; if (!(s.bossOn && bossMusic())) playMusic(); }
+function enter(state) { roofSet = false; partyParts = []; s = state; prev = { x: s.p.x, y: s.p.y, a: s.p.a }; seen = new Set(); parts = []; booms = []; setTheme(LEVELS[s.level], s.level); s.shownLevel = s.level; scr = "play"; paused = false; acc = 0; lastSongLevel = s.level; partyQ = []; if (!(s.bossOn && bossMusic())) playMusic(); }
 async function startRun() {
   audio(); sfx("ui"); let t;
   try { t = await api("api/start", {}); online = true; } catch { online = false; t = { id: null, seed: (Math.random() * 2 ** 31) | 0, ts: Date.now(), sig: null }; }
