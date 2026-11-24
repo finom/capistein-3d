@@ -59,14 +59,18 @@ const SFX = {
 };
 const sfx = (n) => SFX[n] && SFX[n]();
 // Music is a playlist: the next track starts with a new level or when one ends, and no track comes back
-// until all the others were played. The party has its own song. No files: silence.
-const PARTY_SONG = "serd-ne-ponyala", ORDER = ["ivan-tuchi", "komb-amboy", "lm-rozy", "ruki-18", "lyube-atas", "zveri-vse", "kino-krovi", "nau-progulki", "kish-kukla", "pug-ajsberg", "tatu-dogonyat", "zem-ariv", "kino-vosmi", "uma-dozor", "mt-vladivostok", "lm-sedaja", "ddt-osen", "splin-vyhoda", "sg-tuman", "ivan-revi", "g312-ostanus", "tatu-soshla", "chajf-ojjo", "nau-krylja", "zveri-dozhdi", "mt-utekay", "sg-lirika", "virus-poproshu", "bi2-serebro", "len-www", "kino-kukushka", "zhuki-batareyka"];
+// until all the others were played. The party has its own song, and so has a boss (by level; null: the playlist goes on):
+// it starts when the boss wakes up, loops, and the playlist comes back with the next level. No files: silence.
+const BOSS_SONG = ["kish-kukla", "uma-dozor", "kish-okhotnik", "kish-myaso", null];
+const special = (t) => t.includes(PARTY_SONG) || BOSS_SONG.some((b) => b && t.includes(b));
+const PARTY_SONG = "serd-ne-ponyala", ORDER = ["ivan-tuchi", "komb-amboy", "lm-rozy", "ruki-18", "lyube-atas", "zveri-vse", "kino-krovi", "nau-progulki", "pug-ajsberg", "tatu-dogonyat", "zem-ariv", "kino-vosmi", "mt-vladivostok", "lm-sedaja", "ddt-osen", "splin-vyhoda", "sg-tuman", "ivan-revi", "g312-ostanus", "tatu-soshla", "chajf-ojjo", "nau-krylja", "zveri-dozhdi", "mt-utekay", "sg-lirika", "virus-poproshu", "bi2-serebro", "len-www", "kino-kukushka", "zhuki-batareyka"];
 let played = new Set();
-function playSrc(src) { if (!music) { music = new Audio(); music.volume = 0.45; music.addEventListener("ended", () => playMusic()); } played.add(src); music.loop = false; music.src = src; music.muted = muted; music.play().catch(() => { /* needs a tap first */ }); }
+function playSrc(src, loop = false) { if (!music) { music = new Audio(); music.volume = 0.45; music.addEventListener("ended", () => playMusic()); } played.add(src); music.loop = loop; music.src = src; music.muted = muted; music.play().catch(() => { /* needs a tap first */ }); }
+function bossMusic() { const b = BOSS_SONG[s.level], t = b && tracks.find((x) => x.includes(b)); if (t && !(music && music.loop && music.src.endsWith(t))) playSrc(t, true); return !!t; }
 function playMusic(party) {
   if (!tracks.length) return;
   if (party) { const p = tracks.find((t) => t.includes(PARTY_SONG)); if (p) return playSrc(p); }
-  const pool = tracks.filter((t) => !t.includes(PARTY_SONG)).sort((x, y) => { const ix = ORDER.findIndex((o) => x.includes(o)), iy = ORDER.findIndex((o) => y.includes(o)); return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy); });
+  const pool = tracks.filter((t) => !special(t)).sort((x, y) => { const ix = ORDER.findIndex((o) => x.includes(o)), iy = ORDER.findIndex((o) => y.includes(o)); return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy); });
   if (!pool.length) return; let left = pool.filter((t) => !played.has(t)); if (!left.length) { const last = music && music.src; played = new Set(); left = pool.filter((t) => pool.length < 2 || !(last && last.endsWith(t))); }
   playSrc(left[0]);
 }
@@ -77,7 +81,7 @@ async function loadTop() { try { top = (await api("api/top")).top; online = true
 
 // ---------- a run ----------
 function pushLog(v) { const l = run.log; if (l.length && l[l.length - 2] === v) l[l.length - 1]++; else l.push(v, 1); }
-function enter(state) { roofSet = false; partyParts = []; s = state; prev = { x: s.p.x, y: s.p.y, a: s.p.a }; seen = new Set(); parts = []; booms = []; setTheme(LEVELS[s.level], s.level); s.shownLevel = s.level; scr = "play"; paused = false; acc = 0; lastSongLevel = s.level; playMusic(); }
+function enter(state) { roofSet = false; partyParts = []; s = state; prev = { x: s.p.x, y: s.p.y, a: s.p.a }; seen = new Set(); parts = []; booms = []; setTheme(LEVELS[s.level], s.level); s.shownLevel = s.level; scr = "play"; paused = false; acc = 0; lastSongLevel = s.level; if (!(s.bossOn && bossMusic())) playMusic(); }
 async function startRun() {
   audio(); sfx("ui"); let t;
   try { t = await api("api/start", {}); online = true; } catch { online = false; t = { id: null, seed: (Math.random() * 2 ** 31) | 0, ts: Date.now(), sig: null }; }
@@ -154,7 +158,7 @@ function tick() {
     else if (n === "fire0" || n === "fire1" || n === "fire2") { sfx(n); for (let i = 0; i < (n === "fire1" ? 3 : 8); i++) parts.push({ x: CX + (Math.random() - 0.5) * 20, y: VH - (wide ? 165 : 110), vx: (Math.random() - 0.5) * 4, vy: -1 - Math.random() * 3, t: 0, c: `hsl(${Math.floor(Math.random() * 360)},95%,62%)` }); }
     else if (n === "ouch") { sfx("ouch"); shake = 5; if (touch && navigator.vibrate) navigator.vibrate(25); }
     else if (n === "door") { sfx("door"); say("DOOR OPEN"); }
-    else if (n === "boss") { sfx("boss"); say(LEVELS[s.level].boss + "!", 90); }
+    else if (n === "boss") { bossMusic(); sfx("boss"); say(LEVELS[s.level].boss + "!", 90); }
     else if (n === "bossdead") { sfx("bossdead"); say(s.level === 4 ? "GO TO THE PARTY!" : "SAVE YOUR FRIEND!", 120); shake = 10; }
     else if (n === "clear" || n === "dead" || n === "hit" || n === "kill" || n === "eshoot" || n === "wind") sfx(n);
     else if (n === "held") { say("ZOOM CALL: YOU WALK SLOWER", 70); sfx("wake"); }
