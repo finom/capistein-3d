@@ -22,7 +22,7 @@ Every level: start, a maze with enemies and pickups, a key card, a locked door, 
 
 - **Mood** is health: 100 at the start. At 0 a life is lost and the level starts again with the score it had at its start.
 - **Lives:** 3. A plush capybara gives one more. No lives left: game over.
-- **Weapons:** 1 confetti cannon (endless, slow, 20), 2 balloon blaster (fast, 9 a hit, uses balloons), 3 disco launcher (a flying ball, hurts everything near where it lands, rare ammo). Shots never hurt the player.
+- **Weapons:** 1 confetti cannon (endless, slow, 20), 2 balloon blaster (fast, 9 a hit, uses balloons), 3 disco launcher (a flying ball, hurts everything near where it lands, rare ammo). Shots never hurt the player. The balloon blaster lies on levels 1, 3, 5 and the disco launcher on 2, 4 (the user, 2026-11-24), so a missed one comes again; a second one is ammo.
 - **Pickups:** a glass of wine ("vinchik") +15 mood, a bottle +40, balloon box +25 balloons, disco ball +2, key card, plush capybara +1 life, the two guns.
 - **Friends are perks:** Vinchik +25 top mood; Zavtrachek slow mood regrowth; Board Games every fifth hit counts double; Padel faster walking.
 - **Boss bar** at the top of the view, as in the video.
@@ -31,7 +31,7 @@ Every level: start, a maze with enemies and pickups, a key card, a locked door, 
 ## Controls
 
 - Laptop: arrows walk and turn, space fires, 1 2 3 pick a weapon, M map, P pause. (A and D step sideways.)
-- Phone: the left half of the screen is the walk stick (it starts where the thumb lands), the right half turns the view, the fire button fires and turns at once; auto fire is on by default (it fires when an enemy is in the crosshair and in sight; a switch on the pause screen, saved); a hit buzzes the phone; the pause and map buttons have big hit areas.
+- Phone: the left half of the screen is the walk stick (it starts where the thumb lands), the right half turns the view, the fire button fires and turns at once; auto fire is on by default, for all three weapons (it fires when an enemy is in the crosshair and in sight; a switch on the pause screen, saved); a hit buzzes the phone; the pause and map buttons have big hit areas.
 
 ## A result that cannot be made up
 

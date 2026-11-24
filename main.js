@@ -13,7 +13,7 @@ let CW = W, OX = 0, wide = false;
 let atEgg = false, mouseFire = false, autoFire = true; // read from the saved settings once they are loaded
 // on a phone the gun fires by itself while an enemy is in the sights (not the disco launcher: its shots are few)
 function aimed() {
-  if (!s || s.mode !== "play" || s.weapon === 2 || s.cool > 0) return false; const p = s.p, c = cos(p.a), q = sin(p.a);
+  if (!s || s.mode !== "play" || s.cool > 0) return false; const p = s.p, c = cos(p.a), q = sin(p.a);
   for (const e of s.ents) { if (e.hp <= 0) continue; const dx = e.x - p.x, dy = e.y - p.y, f = dx * c + dy * q, lat = dy * c - dx * q; if (f > 0.2 && f < 9 && Math.abs(lat) < (e.t === "B" ? 0.6 : ENEMY[e.t].r) + 0.1 && los(s, p.x, p.y, e.x, e.y)) return true; }
   return false;
 }
