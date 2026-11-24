@@ -87,10 +87,10 @@ export function setTheme(L, n) {
   for (let y = 0; y < VH; y++) { const d = Math.abs(y - HC) / HC, k = 0.55 + 0.45 * Math.floor(d * 6) / 6; ROWS[y] = pack(y < HC ? ce : fl, k); }
 }
 // which picture a wall block carries: posters where the map says so, and about a third of the plain walls get office things
-export const EGGS = [[0, 17], [0, 13], [3, 13], [3, 13], [3, 13]]; // one wall cell a level, each beside a quiet corner
+export const EGGS = [[0, 17, "E"], [0, 13, "E"], [3, 13, "N"], [3, 13, "N"], [3, 13, "N"]]; // one wall face a level (the side of the block it hangs on), each beside a quiet corner
 let EGG = null;
-function wallTex(ch, mx, my) {
-  if (EGG && mx === EGG[0] && my === EGG[1]) return TEX.egg;
+function wallTex(ch, mx, my, face) {
+  if (EGG && mx === EGG[0] && my === EGG[1] && face === EGG[2]) return TEX.egg;
   if (ch === "w" || ch === "=") return TEX[ch];
   const h = (Math.imul(mx, 73856093) ^ Math.imul(my, 19349663)) >>> 0;
   if (ch === "%") return TEX["%" + (h % POSTERS)];
@@ -124,7 +124,7 @@ export function view(g, s, cam, sprites) {
     let sdx = rx < 0 ? (cam.x - mx) * ddx : (mx + 1 - cam.x) * ddx, sdy = ry < 0 ? (cam.y - my) * ddy : (my + 1 - cam.y) * ddy, side = 0, ch = "#";
     for (let i = 0; i < 64; i++) { if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; } const row = grid[my]; ch = row ? row[mx] : "#"; if (ch !== ".") break; }
     const perp = Math.max(0.05, side === 0 ? sdx - ddx : sdy - ddy); zbuf[x] = perp;
-    const lh = SCALE / perp, top = HC - lh / 2 + bob, t = wallTex(ch, mx, my)[side];
+    const lh = SCALE / perp, top = HC - lh / 2 + bob, t = wallTex(ch, mx, my, side === 0 ? (sx > 0 ? "W" : "E") : (sy > 0 ? "N" : "S"))[side];
     let wx = side === 0 ? cam.y + perp * ry : cam.x + perp * rx; wx -= Math.floor(wx);
     let tx = Math.floor(wx * TS); if ((side === 0 && rx < 0) || (side === 1 && ry > 0)) tx = TS - 1 - tx;
     const y0 = Math.max(0, Math.ceil(top)), y1 = Math.min(VH, Math.floor(top + lh)), st = TS / lh;

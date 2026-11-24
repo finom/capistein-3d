@@ -43,7 +43,7 @@ let top = [], end = null, saved = store.get("run"), msg = null, parts = [], boom
 
 // ---------- sound ----------
 let ac = null, music = null, tracks = [];
-function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* no sound */ } } if (ac && ac.state === "suspended") ac.resume(); if (scr === "title" && (!music || music.paused)) playMusic(); }
+function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* no sound */ } } if (ac && ac.state === "closed") { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* no sound */ } } if (ac && ac.state !== "running") { try { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } catch { /* next tap */ } } /* an iPhone leaves it "interrupted" after a lock or a call */ if (scr === "title" && (!music || music.paused)) playMusic(); }
 function tone(type, f0, f1, dur, vol = 0.2, delay = 0) {
   if (!ac || muted) return; const t = ac.currentTime + delay, gn = ac.createGain(); gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); gn.connect(ac.destination);
   if (type === "noise") { const n = ac.createBufferSource(), b = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); n.connect(f); f.connect(gn); n.start(t); return; }
@@ -107,7 +107,7 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => { keys.clear(); if (scr === "play" && s.mode === "play" && !bot) paused = true; });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { if (scr === "play") { paused = !bot; save(); } if (music) music.pause(); } else if (music && scr !== "load") music.play().catch(() => {}); });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { if (scr === "play") { paused = !bot; save(); } if (music) music.pause(); } else { if (ac && ac.state !== "running") { try { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } catch { /* next tap */ } } if (music && scr !== "load") music.play().catch(() => {}); } });
 canvas.addEventListener("pointerdown", (e) => {
   e.preventDefault(); audio(); if (e.pointerType === "touch") touch = true; const p = pos(e), locked = document.pointerLockElement === canvas;
   if (!locked) for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) { b.fn(); return; } } // the last one drawn is on top
@@ -156,13 +156,13 @@ function tick() {
     else if (n === "boss") { sfx("boss"); say(LEVELS[s.level].boss + "!", 90); }
     else if (n === "bossdead") { sfx("bossdead"); say(s.level === 4 ? "GO TO THE PARTY!" : "SAVE YOUR FRIEND!", 120); shake = 10; }
     else if (n === "clear" || n === "dead" || n === "hit" || n === "kill" || n === "eshoot" || n === "wind") sfx(n);
-    else if (n === "held") { say("VIDEO CALL: YOU WALK SLOWER", 70); sfx("wake"); }
+    else if (n === "held") { say("ZOOM CALL: YOU WALK SLOWER", 70); sfx("wake"); }
     else if (n === "call") { sfx("wake"); if (s.level === 3) say("SUBAGENTS!", 60); }
   }
   if (s.level !== s.shownLevel || (s.mode === "intro" && s.modeT === 1)) { s.shownLevel = s.level; setTheme(LEVELS[s.level], s.level); seen = new Set(); prev = { x: s.p.x, y: s.p.y, a: s.p.a }; if (s.level !== lastSongLevel) { lastSongLevel = s.level; playMusic(); } booms = []; }
   const px = Math.floor(s.p.x), py = Math.floor(s.p.y); for (let y = py - 3; y <= py + 3; y++) for (let x = px - 3; x <= px + 3; x++) seen.add(x + "," + y);
   if (s.level === 3 && s.bossOn && s.boss && s.boss.hp > 0) { const half = s.boss.hp * 2 < s.boss.max; if (half && !s.saidRight) { s.saidRight = true; say("YOU ARE ABSOLUTELY RIGHT!", 90); } }
-  const egg = EGGS[s.level], nearEgg = !!egg && Math.hypot(egg[0] + 0.5 - s.p.x, egg[1] + 0.5 - s.p.y) < 2.2; if (!nearEgg) atEgg = false; else if (!atEgg && (!msg || msg.egg) && s.mode === "play") { say("CAPYBAR IVANOVICH WAS HERE", 120); msg.egg = true; sfx("pick"); atEgg = true; } // once a visit, on every level; it waits for another message (a pickup next to the photo) to end
+  const egg = EGGS[s.level], nearEgg = !!egg && Math.hypot(egg[0] + 0.5 + ({ E: 1, W: -1 }[egg[2]] || 0) - s.p.x, egg[1] + 0.5 + ({ S: 1, N: -1 }[egg[2]] || 0) - s.p.y) < 1.8; // in front of the photo, not behind its wall if (!nearEgg) atEgg = false; else if (!atEgg && (!msg || msg.egg) && s.mode === "play") { say("CAPYBAR IVANOVICH WAS HERE", 120); msg.egg = true; sfx("pick"); atEgg = true; } // once a visit, on every level; it waits for another message (a pickup next to the photo) to end
   if (msg && --msg.t <= 0) msg = null;
   if (s.tick % 150 === 0) save();
   if (s.mode === "over" || s.mode === "won") finish();
