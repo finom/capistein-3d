@@ -23,7 +23,7 @@ Every level: start, a maze with enemies and pickups, a key card, a locked door, 
 - **Mood** is health: 100 at the start. At 0 a life is lost and the level starts again with the score it had at its start.
 - **Lives:** 3. A plush capybara gives one more. No lives left: game over.
 - **Weapons:** 1 confetti cannon (endless, slow, 20), 2 balloon blaster (fast, 9 a hit, uses balloons), 3 disco launcher (a flying ball, hurts everything near where it lands, rare ammo). Shots never hurt the player.
-- **Pickups:** orange +15 mood, basket +40, balloon box +25 balloons, disco ball +2, key card, plush capybara +1 life, the two guns.
+- **Pickups:** a glass of wine ("vinchik") +15 mood, a bottle +40, balloon box +25 balloons, disco ball +2, key card, plush capybara +1 life, the two guns.
 - **Friends are perks:** Vinchik +25 top mood; Zavtrachek slow mood regrowth; Board Games every fifth hit counts double; Padel faster walking.
 - **Boss bar** at the top of the view, as in the video.
 - **Score:** points per enemy and pickup, a time bonus per level, a bonus per life left at the end.
@@ -80,3 +80,4 @@ Where it is hosted and its address; the final words; the music (other people's s
 - App on a phone: `manifest.webmanifest` (full screen from a home screen icon), icons `art/icon-*.png` made from the hero's face, Apple tags in `index.html`. On an iPhone the title says how: Share, Add to Home Screen.
 
 - 2026-11-24, late: the video call enemy is the Zoom call (the user's word): a call window with four angry people and a ZOOM header (`art/call-*.png`, drawn by code, a stand-in to revisit), message "ZOOM CALL: YOU WALK SLOWER". The photo hangs on one face of its wall block (`EGGS` has the side), so a level shows it once; the message fires only in front of it. Sound comes back after the phone was locked (an iPhone leaves the audio "interrupted"). The game sits inside the phone's safe area.
+- Harder by level (the user's go, 2026-11-24): enemies 5 / 8 / 11 / 14 / 17, mixed kinds on every level (at least four), and enemy health and every hit on the player grow 8% a level (`LEVEL_UP` in `sim.js`). The bot wins on EASY and NORMAL (7 min), not on HARD; no person has tuned it. iPhone hint: "FULL SCREEN: SAFARI SHARE, ADD TO HOME SCREEN".

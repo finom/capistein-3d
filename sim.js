@@ -31,6 +31,7 @@ export const DIFF = [
   { name: "NORMAL", dmg: 1, hp: 1, lives: 3, score: 1 },
   { name: "HARD", dmg: 1.5, hp: 1.25, lives: 2, score: 1.5 },
 ];
+export const LEVEL_UP = 0.08; // enemy health and every hit on the player grow by this much a level
 export const BOSS_HP = [0, 400, 520, 640, 760, 1000];
 export const WEAPON = [
   { name: "CONFETTI CANNON", cool: 12, dmg: 20 },
@@ -52,7 +53,7 @@ export function newRun(seed, diff = 1) {
 }
 
 function loadLevel(s) {
-  const L = LEVELS[s.level], hpOf = (n) => Math.round(n * DIFF[s.diff].hp);
+  const L = LEVELS[s.level], hpOf = (n) => Math.round(n * DIFF[s.diff].hp), foeHp = (n) => hpOf(n * (1 + LEVEL_UP * s.level)); // every level the same enemy is a bit tougher
   s.snap = { score: s.score, weapons: s.weapons.slice(), ammo: s.ammo.slice(), weapon: s.weapon };
   s.w = L.map[0].length; s.h = L.map.length; s.grid = L.map.map((r) => r.split(""));
   s.ents = []; s.items = []; s.shots = []; s.spots = []; s.boss = null; s.friend = null; s.playT = 0; s.cool = 0; s.fireT = 99; s.bossOn = false; s.doorT = 0; s.held = 0;
@@ -61,7 +62,7 @@ function loadLevel(s) {
     if (SOLID[ch] || ch === ".") continue;
     s.grid[y][x] = ".";
     if (ch === "P") s.p = { x: cx, y: cy, a: L.dir, mood: s.maxMood, keys: 0, hurt: 0 };
-    else if (ENEMY[ch]) s.ents.push({ t: ch, x: cx, y: cy, hp: hpOf(ENEMY[ch].hp), cd: 20 + Math.floor(rnd(s) * 30), awake: false, atk: 0, hit: 0 });
+    else if (ENEMY[ch]) s.ents.push({ t: ch, x: cx, y: cy, hp: foeHp(ENEMY[ch].hp), cd: 20 + Math.floor(rnd(s) * 30), awake: false, atk: 0, hit: 0 });
     else if (ch === "B") { s.boss = { t: "B", kind: L.kind, x: cx, y: cy, hx: cx, hy: cy, hp: hpOf(BOSS_HP[L.kind]), max: hpOf(BOSS_HP[L.kind]), cd: 40, awake: false, atk: 0, hit: 0, st: 0, stT: 0, vx: 0, vy: 0, dir: 1, calls: 0, struck: false }; s.ents.push(s.boss); }
     else if (ch === "F") s.friend = { x: cx, y: cy };
     else if (ch === "T") s.spots.push({ x: cx, y: cy });
@@ -80,7 +81,7 @@ export function los(s, x0, y0, x1, y1) {
 
 function hurt(s, dmg) {
   const p = s.p; if (s.mode !== "play") return;
-  p.mood -= Math.max(1, Math.round(dmg * DIFF[s.diff].dmg)); p.hurt = 10; s.ev.push("ouch");
+  p.mood -= Math.max(1, Math.round(dmg * DIFF[s.diff].dmg * (1 + LEVEL_UP * s.level))); p.hurt = 10; s.ev.push("ouch");
   if (p.mood <= 0) { p.mood = 0; s.lives--; s.deaths++; s.mode = "dead"; s.modeT = 0; s.ev.push("dead"); }
 }
 function shot(s, x, y, ux, uy, sp, dmg, kind) { s.shots.push({ x, y, vx: ux * sp, vy: uy * sp, dmg, kind, life: 200 }); }

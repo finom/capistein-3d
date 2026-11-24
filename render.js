@@ -7,7 +7,7 @@ let HC = VH >> 1, FOV = 0.66, SCALE = W / (2 * FOV);
 export const cv = (w, h) => { const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d", { willReadFrequently: true }); x.imageSmoothingEnabled = false; return [c, x]; };
 
 // ---------- art ----------
-const NAMES = "laptop-a laptop-b clock-a clock-b mail-a mail-b printer-a printer-b phone-a phone-b boss-a boss-b meeting-a meeting-b alarm-a alarm-b sheet-a sheet-b call-a call-b paper orange basket key balloon box ball plush gun-idle gun-fire can-idle can-fire disco disco-fire hero-normal hero-hurt hero-glad dj egg claude-a claude-b djdesk-a djdesk-b".split(" ");
+const NAMES = "laptop-a laptop-b clock-a clock-b mail-a mail-b printer-a printer-b phone-a phone-b boss-a boss-b meeting-a meeting-b alarm-a alarm-b sheet-a sheet-b call-a call-b paper wine bottle key balloon box ball plush gun-idle gun-fire can-idle can-fire disco disco-fire hero-normal hero-hurt hero-glad dj egg claude-a claude-b djdesk-a djdesk-b".split(" ");
 for (let i = 0; i < 4; i++) NAMES.push(`friend${i}-dance-a`, `friend${i}-dance-b`, `friend${i}-cheer`);
 export const ART = {};
 export async function loadArt() {

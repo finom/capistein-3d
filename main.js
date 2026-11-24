@@ -140,7 +140,7 @@ function sample() {
 
 // ---------- one step ----------
 let bot = null, fast = 1, held = false; // a test driver, only on a dev server: ?bot&fast=20
-const PICK = { o: "+15 MOOD", b: "+40 MOOD", a: "+25 BALLOONS", s: "+2 DISCO BALLS", k: "KEY CARD!", u: "EXTRA LIFE!", G: "BALLOON BLASTER! KEY 2", L: "DISCO LAUNCHER! KEY 3" };
+const PICK = { o: "VINCHIK! +15 MOOD", b: "BOTTLE OF VINCHIK! +40 MOOD", a: "+25 BALLOONS", s: "+2 DISCO BALLS", k: "KEY CARD!", u: "EXTRA LIFE!", G: "BALLOON BLASTER! KEY 2", L: "DISCO LAUNCHER! KEY 3" };
 function save() { if (run && scr === "play") store.set("run", run); }
 function tick() {
   prev = { x: s.p.x, y: s.p.y, a: s.p.a };
@@ -162,7 +162,7 @@ function tick() {
   if (s.level !== s.shownLevel || (s.mode === "intro" && s.modeT === 1)) { s.shownLevel = s.level; setTheme(LEVELS[s.level], s.level); seen = new Set(); prev = { x: s.p.x, y: s.p.y, a: s.p.a }; if (s.level !== lastSongLevel) { lastSongLevel = s.level; playMusic(); } booms = []; }
   const px = Math.floor(s.p.x), py = Math.floor(s.p.y); for (let y = py - 3; y <= py + 3; y++) for (let x = px - 3; x <= px + 3; x++) seen.add(x + "," + y);
   if (s.level === 3 && s.bossOn && s.boss && s.boss.hp > 0) { const half = s.boss.hp * 2 < s.boss.max; if (half && !s.saidRight) { s.saidRight = true; say("YOU ARE ABSOLUTELY RIGHT!", 90); } }
-  const egg = EGGS[s.level], nearEgg = !!egg && Math.hypot(egg[0] + 0.5 + ({ E: 1, W: -1 }[egg[2]] || 0) - s.p.x, egg[1] + 0.5 + ({ S: 1, N: -1 }[egg[2]] || 0) - s.p.y) < 1.8; // in front of the photo, not behind its wall if (!nearEgg) atEgg = false; else if (!atEgg && (!msg || msg.egg) && s.mode === "play") { say("CAPYBAR IVANOVICH WAS HERE", 120); msg.egg = true; sfx("pick"); atEgg = true; } // once a visit, on every level; it waits for another message (a pickup next to the photo) to end
+  const egg = EGGS[s.level], nearEgg = !!egg && Math.hypot(egg[0] + 0.5 + ({ E: 1, W: -1 }[egg[2]] || 0) - s.p.x, egg[1] + 0.5 + ({ S: 1, N: -1 }[egg[2]] || 0) - s.p.y) < 1.8; /* in front of the photo, not behind its wall */ if (!nearEgg) atEgg = false; else if (!atEgg && (!msg || msg.egg) && s.mode === "play") { say("CAPYBAR IVANOVICH WAS HERE", 120); msg.egg = true; sfx("pick"); atEgg = true; } // once a visit, on every level; it waits for another message (a pickup next to the photo) to end
   if (msg && --msg.t <= 0) msg = null;
   if (s.tick % 150 === 0) save();
   if (s.mode === "over" || s.mode === "won") finish();
@@ -179,7 +179,7 @@ function makeShots() {
 }
 const ESPR = { l: ["laptop", 0.55, 0], c: ["clock", 0.6, 0], m: ["mail", 0.36, 0.3], p: ["printer", 0.6, 0], t: ["phone", 0.64, 0], v: ["call", 0.6, 0.12] };
 const BSPR = [null, "meeting", "alarm", "sheet", "claude", "boss"];
-const ISPR = { o: ["orange", 0.26], b: ["basket", 0.34], a: ["box", 0.34], s: ["ball", 0.32], k: ["key", 0.2], u: ["plush", 0.36], G: ["gun-idle", 0.32], L: ["disco", 0.32] };
+const ISPR = { o: ["wine", 0.3], b: ["bottle", 0.4], a: ["box", 0.34], s: ["ball", 0.32], k: ["key", 0.2], u: ["plush", 0.36], G: ["gun-idle", 0.32], L: ["disco", 0.32] };
 function sprites() {
   const out = [], f = Math.floor(s.tick / 8) % 2;
   for (const it of s.items) { const [n, h] = ISPR[it.t]; out.push({ x: it.x, y: it.y, im: ART[n], h, z: 0.04 + (it.t === "k" ? 0.2 : 0) + Math.abs(Math.sin(s.tick / 9 + it.x)) * 0.05 }); }
@@ -315,7 +315,7 @@ function drawTitle() {
   label(g, online ? "TOP PARTY ANIMALS" : "NO SERVER: SCORES ARE NOT SAVED", CX, y, 8, "#FF8A8A", { maxW: 262 }); y += 14;
   top.slice(0, 7).forEach((r, i) => { label(g, `${i + 1}. ${r.name}${[" E", "", " H"][r.diff ?? 1]}`, 16, y, 8, "#fff", { align: "left", stroke: null }); label(g, r.score, W - 16, y, 8, r.won ? "#FFE14A" : "#B9C0FF", { align: "right", stroke: null }); y += 12; });
   if (canFs) { label(g, isFs() ? "LEAVE FULL SCREEN" : "FULL SCREEN", 6, FULL - 10, 8, "#8A90D8", { align: "left", stroke: null }); btn(0, FULL - 22, 140, 22, toggleFs); }
-  else if (touch && !navigator.standalone) label(g, "APP: SHARE, ADD TO HOME SCREEN", CX, FULL - 26, 8, "#8A90D8", { stroke: null, maxW: 262 }); // an iPhone has no full screen for a page, only for a home screen icon
+  else if (touch && !navigator.standalone) label(g, "FULL SCREEN: SAFARI SHARE,", CX, FULL - 38, 8, "#8A90D8", { stroke: null, maxW: 262 }), label(g, "ADD TO HOME SCREEN", CX, FULL - 26, 8, "#8A90D8", { stroke: null, maxW: 262 }); // an iPhone has no full screen for a page, only for a home screen icon
   label(g, muted ? "SOUND OFF" : "SOUND ON", W - 6, FULL - 10, 8, "#8A90D8", { align: "right", stroke: null }); btn(W - 90, FULL - 22, 90, 22, () => { muted = !muted; store.set("mute", muted); if (music) music.muted = muted; });
 }
 function drawEnd() {
