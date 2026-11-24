@@ -42,8 +42,8 @@ let name = store.get("name") || [Math.floor(Math.random() * 16), Math.floor(Math
 let top = [], end = null, saved = store.get("run"), msg = null, parts = [], booms = [], seen = new Set(), prev = null, acc = 0, last = 0, frameN = 0, buttons = [], shake = 0, online = true;
 
 // ---------- sound ----------
-let ac = null, music = null, tracks = [];
-function audio() { if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* no sound */ } } if (ac && ac.state === "closed") { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* no sound */ } } if (ac && ac.state !== "running") { try { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } catch { /* next tap */ } } /* an iPhone leaves it "interrupted" after a lock or a call */ if (scr === "title" && (!music || music.paused)) playMusic(); }
+let ac = null, stale = false, music = null, tracks = [];
+function audio() { if (ac && stale) { try { ac.close(); } catch { /* gone */ } ac = null; } stale = false; /* after a lock an iPhone can leave it silent while it says "running": a new one on the next tap */ if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* no sound */ } } if (ac && ac.state === "closed") { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch { /* no sound */ } } if (ac && ac.state !== "running") { try { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } catch { /* next tap */ } } /* an iPhone leaves it "interrupted" after a lock or a call */ if (scr === "title" && (!music || music.paused)) playMusic(); }
 function tone(type, f0, f1, dur, vol = 0.2, delay = 0) {
   if (!ac || muted) return; const t = ac.currentTime + delay, gn = ac.createGain(); gn.gain.setValueAtTime(vol, t); gn.gain.exponentialRampToValueAtTime(0.001, t + dur); gn.connect(ac.destination);
   if (type === "noise") { const n = ac.createBufferSource(), b = ac.createBuffer(1, Math.ceil(ac.sampleRate * dur), ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; n.buffer = b; const f = ac.createBiquadFilter(); f.type = "lowpass"; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(Math.max(40, f1), t + dur); n.connect(f); f.connect(gn); n.start(t); return; }
@@ -107,7 +107,8 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => { keys.clear(); if (scr === "play" && s.mode === "play" && !bot) paused = true; });
-document.addEventListener("visibilitychange", () => { if (document.hidden) { if (scr === "play") { paused = !bot; save(); } if (music) music.pause(); } else { if (ac && ac.state !== "running") { try { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } catch { /* next tap */ } } if (music && scr !== "load") music.play().catch(() => {}); } });
+window.addEventListener("pagehide", () => { stale = true; });
+document.addEventListener("visibilitychange", () => { if (document.hidden) { stale = true; if (scr === "play") { paused = !bot; save(); } if (music) music.pause(); } else { if (ac && ac.state !== "running") { try { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } catch { /* next tap */ } } if (music && scr !== "load") music.play().catch(() => {}); } });
 canvas.addEventListener("pointerdown", (e) => {
   e.preventDefault(); audio(); if (e.pointerType === "touch") touch = true; const p = pos(e), locked = document.pointerLockElement === canvas;
   if (!locked) for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) { b.fn(); return; } } // the last one drawn is on top
