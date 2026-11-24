@@ -30,8 +30,8 @@ export const store = {
 export const check = (body, now) => coreCheck(SECRET, body, now);
 
 // ---------- http ----------
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".png": "image/png", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".json": "application/json" };
-const PUBLIC = new Set(["index.html", "main.js", "render.js", "sim.js", "levels.js", "names.js"]);
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".png": "image/png", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".json": "application/json", ".webmanifest": "application/manifest+json" };
+const PUBLIC = new Set(["index.html", "manifest.webmanifest", "main.js", "render.js", "sim.js", "levels.js", "names.js"]);
 if (process.env.DEV) PUBLIC.add("bot.mjs"); // the test driver, never on a real server
 const send = (res, code, body, type = "application/json", extra = {}) => { res.writeHead(code, { "Content-Type": type, "X-Content-Type-Options": "nosniff", "Cache-Control": "no-store", ...extra }); res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body)); };
 function file(res, dir, name, cache) {

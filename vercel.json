@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "mkdir -p public && cp -r index.html main.js render.js sim.js levels.js names.js art fonts music public/",
+  "buildCommand": "mkdir -p public && cp -r index.html manifest.webmanifest main.js render.js sim.js levels.js names.js art fonts music public/",
   "outputDirectory": "public",
   "rewrites": [
     {

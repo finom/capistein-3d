@@ -1,0 +1,15 @@
+{
+  "name": "Capistein 3D",
+  "short_name": "Capistein 3D",
+  "description": "A capybara escapes the office: 5 levels, 5 bosses, 1 party.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#0B0612",
+  "theme_color": "#14091C",
+  "icons": [
+    { "src": "art/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "art/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}

@@ -305,7 +305,7 @@ function drawTitle() {
   label(g, online ? "TOP PARTY ANIMALS" : "NO SERVER: SCORES ARE NOT SAVED", CX, y, 8, "#FF8A8A", { maxW: 262 }); y += 14;
   top.slice(0, 7).forEach((r, i) => { label(g, `${i + 1}. ${r.name}${[" E", "", " H"][r.diff ?? 1]}`, 16, y, 8, "#fff", { align: "left", stroke: null }); label(g, r.score, W - 16, y, 8, r.won ? "#FFE14A" : "#B9C0FF", { align: "right", stroke: null }); y += 12; });
   if (canFs) { label(g, isFs() ? "LEAVE FULL SCREEN" : "FULL SCREEN", 6, FULL - 10, 8, "#8A90D8", { align: "left", stroke: null }); btn(0, FULL - 22, 140, 22, toggleFs); }
-  else if (touch && !navigator.standalone) label(g, "FULL SCREEN: SHARE, ADD TO HOME SCREEN", CX, FULL - 26, 8, "#8A90D8", { stroke: null, maxW: 262 }); // an iPhone has no full screen for a page, only for a home screen icon
+  else if (touch && !navigator.standalone) label(g, "APP: SHARE, ADD TO HOME SCREEN", CX, FULL - 26, 8, "#8A90D8", { stroke: null, maxW: 262 }); // an iPhone has no full screen for a page, only for a home screen icon
   label(g, muted ? "SOUND OFF" : "SOUND ON", W - 6, FULL - 10, 8, "#8A90D8", { align: "right", stroke: null }); btn(W - 90, FULL - 22, 90, 22, () => { muted = !muted; store.set("mute", muted); if (music) music.muted = muted; });
 }
 function drawEnd() {
