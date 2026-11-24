@@ -1,0 +1,30 @@
+{
+  "framework": null,
+  "buildCommand": "mkdir -p public && cp -r index.html main.js render.js sim.js levels.js names.js art fonts music public/",
+  "outputDirectory": "public",
+  "rewrites": [
+    {
+      "source": "/r/:id",
+      "destination": "/api/r?id=:id"
+    },
+    {
+      "source": "/og/:id",
+      "destination": "/api/og?id=:id"
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        }
+      ]
+    }
+  ]
+}

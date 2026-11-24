@@ -1,0 +1,11 @@
+data
+shots
+server.mjs
+bot.mjs
+test.mjs
+test-server.mjs
+DESIGN.md
+art/*-raw.png
+art/*-cut.png
+art/*-split.png
+art/*.py

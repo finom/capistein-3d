@@ -1,0 +1,78 @@
+# Capistein 3D (code name), the game
+
+A real, playable version of the shooter video (`../maze/`): a 90s-style first-person maze shooter in the browser, phone and desktop, portrait 270x480 pixel grid. Own engine, art and rules; the genre only.
+
+The title is "CAPISTEIN 3D" (the user's word, for showing the team; a safer public name comes later). Other on-screen words (level and boss names, perk names, wall posters, end screens) are Claude's defaults until the user picks his own.
+
+## The run
+
+Five levels in a row, one run, one score:
+
+| # | Level | Friend saved | Boss | New things |
+|---|---|---|---|---|
+| 1 | Vinchik | Vinchik capybara | The Meeting: walks, throws slides, three at once when hurt | laptops, alarm clocks, balloon blaster |
+| 2 | Zavtrachek | Zavtrachek capybara | The Alarm: dashes at you, rests, calls clocks | flying emails |
+| 3 | Board Games | Board Games capybara | The Spreadsheet: slides side to side, shoots rows of cells with one gap | printers (turrets), disco launcher |
+| 4 | Padel | Padel capybara | Claude Code (the user's ask): a terminal window that jumps between spots (context switch), shoots in all directions, calls helpers ("SUBAGENTS!"), says "YOU ARE ABSOLUTELY RIGHT!" at half health | telephones (shoot three at once) |
+| 5 | THE PARTY | the party door | Deadline: aimed emails, calls help; under half health it speeds up and charges | everything |
+
+Every level: start, a maze with enemies and pickups, a key card, a locked door, the boss room. The boss guards the friend; touch the friend after the boss is down to finish the level.
+
+## Rules
+
+- **Mood** is health: 100 at the start. At 0 a life is lost and the level starts again with the score it had at its start.
+- **Lives:** 3. A plush capybara gives one more. No lives left: game over.
+- **Weapons:** 1 confetti cannon (endless, slow, 20), 2 balloon blaster (fast, 9 a hit, uses balloons), 3 disco launcher (a flying ball, hurts everything near where it lands, rare ammo). Shots never hurt the player.
+- **Pickups:** orange +15 mood, basket +40, balloon box +25 balloons, disco ball +2, key card, plush capybara +1 life, the two guns.
+- **Friends are perks:** Vinchik +25 top mood; Zavtrachek slow mood regrowth; Board Games every fifth hit counts double; Padel faster walking.
+- **Boss bar** at the top of the view, as in the video.
+- **Score:** points per enemy and pickup, a time bonus per level, a bonus per life left at the end.
+
+## Controls
+
+- Laptop: arrows walk and turn, space fires, 1 2 3 pick a weapon, M map, P pause. (A and D step sideways.)
+- Phone: left thumb stick walks and steps sideways, drag on the view turns, a fire button, weapon buttons.
+
+## A result that cannot be made up
+
+The game is a fixed-step simulation (30 steps a second) with its own random numbers and its own sine table, so the same inputs give the same run on any machine. The browser keeps only the list of inputs. To share, it sends that list; the server plays the run again by itself and stores the score it gets. A score typed by hand has no inputs behind it and is refused.
+
+- The server gives each run its seed and a signed start ticket; one ticket, one result.
+- A run cannot be sent sooner than it takes to play it.
+- Names are picked from a list (no free text, nothing to moderate).
+- Limit, stated plainly: a program that really plays the game well gets a real score. Only inventing a score is ruled out.
+
+Share: a result page `/r/<id>` with a preview card, the system share sheet on phones, a copied link on desktop. A top list on the start screen.
+
+## Other pieces
+
+Pause, mute, a map of where you have been, hints on level 1, the run restored after the tab is closed (the saved inputs are played again), an end screen with the party facts.
+
+## Not decided (the user's)
+
+Where it is hosted and its address; the final words; the music (other people's songs for now, drafts only).
+
+## Added on 2026-11-24, on the user's word
+
+- Walls are the office from the video, not plain panels: posters with words per level, sticky-note boards, a whiteboard with a falling line, a wall clock, filing cabinets, windows, a "BOSS / KEY ONLY" door. Which picture a wall block carries comes from its place on the map (`wallTex` in `render.js`).
+- The last scene is the party, as in the video: an open roof at night with a far Dubai skyline (own shapes, no names), a floor of lit tiles, a DJ capybara behind a DJ desk, friends who join one by one up to 13, then the score screen (`drawParty` in `main.js`).
+- No facts of one party anywhere in the game (no date, time or venue): the parties happen every few months. The end screens say "CAPYBARA PARTY" and capysocial.club.
+- Music is a playlist of 12 short tracks (`../media/dos/game/`, list and sources in its `TRACKS.md`): the next one starts with a level or when one ends, none comes back before all the others played; the party has its own. Other people's songs: a private draft until the user replaces them.
+- Files: `main.js` (browser: loop, keys and touch, screens, sounds), `server.mjs` (files, tickets, the replay check, top list, share page and card), `names.js`, `test.mjs` (maps, bot, replays), `test-server.mjs` (honest run accepted, fakes refused). Run: `node server.mjs` (port 4820); `DEV=1` also serves the test bot (`?bot&fast=4`).
+- Open: level names after the app's events (Vinchik, Padel) mean nothing to a new player (the user); easter eggs (a hidden photo of "Kapibara Ivanovich"); where the game is hosted; human balance (only the bot played it).
+
+## 2026-11-24, later
+
+- Level names: MEETING ROOM, MONDAY MORNING, ACCOUNTING, IT DEPARTMENT, LAST FLOOR. Friends are "A FRIEND". The names of the app's events are gone from the game.
+- Maps are simpler: every fourth thin inner wall is opened, the boss side stays closed behind its door.
+- Easter egg on every level: a framed photo on one wall (`EGGS` in `render.js`), message "CAPYBAR IVANOVICH WAS HERE". The name is always spelled CAPYBAR IVANOVICH.
+- Hosting: Vercel project `capistein-3d`, https://capistein-3d.vercel.app. The build copies the game files into `public/`; `api/*.js` use `lib/core.mjs` and `lib/blob-store.mjs` (private Blob store, a result is a blob name); `TICKET_SECRET` is a project env value. `server.mjs` is the local server with a file store.
+- The public site plays no songs (`music/list.json` is empty).
+- Modes: EASY / NORMAL / HARD, picked on the title and kept in the browser. `DIFF` in `sim.js`: damage taken 0.5 / 1 / 1.5, enemy and boss health 0.75 / 1 / 1.25, lives 5 / 3 / 2, final score 0.5 / 1 / 1.5. The mode goes with the run to the server, which replays by that mode's rules. The top list marks E and H.
+- Keys: Ctrl fires like Space; Alt with left and right steps sideways.
+- Wide layout: in a wide window with a mouse the canvas is as wide as the window allows (540 to 960 by 480); the view is the full width and 440 tall, the status bar a 40 px strip, the keys left of it and the guns right. Menus stay in a 270 column in the middle. `layout()` in `main.js` picks it, `setView()` in `render.js` sizes the view.
+- Songs: 12 MP3s in `music/`, listed in `music/list.json`; the local server serves the same folder.
+- Enemy `v`, the video call: an angry smartphone that walks at the player and bites; while it sees the player from under 3.5 tiles, the player walks at 0.55 speed. On every level.
+- Mouse: a click during play locks the pointer; moving turns, the left button fires, Esc unlocks and pauses.
+- The front page has Open Graph tags and `art/og.png` (from `cover()` in `lib/core.mjs`). The site address is written into `index.html`: change it with the domain.
+- Full screen: a button on the title (bottom left) and on the pause screen, and the F key; hidden where the browser has no full screen (iPhone). The switch happens when the finger or mouse button goes up: browsers refuse it on touch-down.

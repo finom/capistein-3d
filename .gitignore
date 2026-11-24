@@ -1,0 +1,9 @@
+data/
+art/*-cut.png
+art/*-split.png
+shots/
+node_modules/
+.vercel
+.vercel/
+.env*
+public/

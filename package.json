@@ -1,0 +1,18 @@
+{
+  "type": "module",
+  "private": true,
+  "name": "capistein-3d",
+  "engines": {
+    "node": "24.x"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node test.mjs && node test-server.mjs"
+  },
+  "dependencies": {
+    "@vercel/blob": "^2.0.0"
+  },
+  "overrides": {
+    "zod": "^4.6.6"
+  }
+}
