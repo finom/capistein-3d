@@ -23,13 +23,16 @@ const fsEl = document.documentElement, canFs = !!(fsEl.requestFullscreen || fsEl
 let fsAsked = false; const toggleFs = () => { sfx("ui"); fsAsked = true; };
 function doFs() { fsAsked = false; try { if (isFs()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const r = (fsEl.requestFullscreen || fsEl.webkitRequestFullscreen).call(fsEl); if (r && r.catch) r.catch(() => { /* refused */ }); } } catch { /* refused */ } }
 function layout() {
-  const a = innerWidth / innerHeight, was = CW; wide = !matchMedia("(pointer: coarse)").matches && a > 1.1;
+  // the room left by the notch, the status bar and the home bar (the body's padding)
+  const cs = getComputedStyle(document.body), px = (v) => parseFloat(v) || 0, aw = Math.max(50, document.body.clientWidth - px(cs.paddingLeft) - px(cs.paddingRight)), ah = Math.max(50, document.body.clientHeight - px(cs.paddingTop) - px(cs.paddingBottom));
+  const a = aw / ah, was = CW; wide = !matchMedia("(pointer: coarse)").matches && a > 1.1;
   CW = wide ? clamp(Math.round(FULL * a / 2) * 2, 540, 960) : W; OX = (CW - W) / 2;
+  const k = Math.min(aw / CW, ah / FULL); canvas.style.width = `${CW * k}px`; canvas.style.height = `${FULL * k}px`;
   if (CW === was && canvas.width === CW) return;
-  canvas.width = CW; canvas.height = FULL; g.imageSmoothingEnabled = false; canvas.style.aspectRatio = `${CW} / ${FULL}`; canvas.style.height = `min(100dvh, calc(100vw * ${FULL} / ${CW}))`;
+  canvas.width = CW; canvas.height = FULL; g.imageSmoothingEnabled = false;
   setView(CW, wide ? FULL - 40 : 318); roofSet = false; if (s && scr === "play") setTheme(LEVELS[s.level], s.level);
 }
-addEventListener("resize", layout);
+addEventListener("resize", layout); addEventListener("orientationchange", () => setTimeout(layout, 300)); if (window.visualViewport) visualViewport.addEventListener("resize", layout);
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem("cap3d." + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("cap3d." + k, JSON.stringify(v)); } catch { /* private window */ } }, del: (k) => { try { localStorage.removeItem("cap3d." + k); } catch { /* same */ } } };
 autoFire = store.get("auto") !== false;
 
