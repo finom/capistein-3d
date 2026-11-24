@@ -100,7 +100,7 @@ addEventListener("blur", () => { keys.clear(); if (scr === "play" && s.mode === 
 document.addEventListener("visibilitychange", () => { if (document.hidden) { if (scr === "play") { paused = !bot; save(); } if (music) music.pause(); } else if (music && scr !== "load") music.play().catch(() => {}); });
 canvas.addEventListener("pointerdown", (e) => {
   e.preventDefault(); audio(); if (e.pointerType === "touch") touch = true; const p = pos(e), locked = document.pointerLockElement === canvas;
-  if (!locked) for (const b of buttons) if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) { b.fn(); return; }
+  if (!locked) for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) { b.fn(); return; } } // the last one drawn is on top
   if (scr !== "play" || paused) return;
   // a mouse: the first click takes the pointer (Esc gives it back and pauses), then moving turns and the left button fires
   if (e.pointerType === "mouse") { if (!locked) { if (s.mode === "play" && canvas.requestPointerLock) canvas.requestPointerLock(); } else if (e.button === 0) mouseFire = true; return; }
@@ -305,6 +305,7 @@ function drawTitle() {
   label(g, online ? "TOP PARTY ANIMALS" : "NO SERVER: SCORES ARE NOT SAVED", CX, y, 8, "#FF8A8A", { maxW: 262 }); y += 14;
   top.slice(0, 7).forEach((r, i) => { label(g, `${i + 1}. ${r.name}${[" E", "", " H"][r.diff ?? 1]}`, 16, y, 8, "#fff", { align: "left", stroke: null }); label(g, r.score, W - 16, y, 8, r.won ? "#FFE14A" : "#B9C0FF", { align: "right", stroke: null }); y += 12; });
   if (canFs) { label(g, isFs() ? "LEAVE FULL SCREEN" : "FULL SCREEN", 6, FULL - 10, 8, "#8A90D8", { align: "left", stroke: null }); btn(0, FULL - 22, 140, 22, toggleFs); }
+  else if (touch && !navigator.standalone) label(g, "FULL SCREEN: SHARE, ADD TO HOME SCREEN", CX, FULL - 26, 8, "#8A90D8", { stroke: null, maxW: 262 }); // an iPhone has no full screen for a page, only for a home screen icon
   label(g, muted ? "SOUND OFF" : "SOUND ON", W - 6, FULL - 10, 8, "#8A90D8", { align: "right", stroke: null }); btn(W - 90, FULL - 22, 90, 22, () => { muted = !muted; store.set("mute", muted); if (music) music.muted = muted; });
 }
 function drawEnd() {
