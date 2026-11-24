@@ -311,7 +311,7 @@ function drawTitle() {
   g.fillStyle = "#14091C"; g.fillRect(-OX, 0, CW, FULL);
   for (let i = 0; i < 40; i++) { g.fillStyle = `hsl(${(i * 53) % 360},90%,60%)`; g.fillRect((i * 67 + Math.floor(frameN / 3) * (1 + i % 3)) % CW - OX, (i * 41 + Math.floor(frameN / 2) * (1 + i % 2)) % 200, 2, 2); }
   label(g, "CAPISTEIN", CX, 54, 24, "#FFE14A", { stroke: "#FF4FA3" }); label(g, "3D", CX, 88, 32, "#FF4FA3", { stroke: "#fff" });
-  g.drawImage(ART["hero-glad"], CX - 32, 112, 64, 64);
+  g.drawImage(ART["hero-normal"], CX - 32, 112, 64, 64);
   label(g, "5 LEVELS. 5 BOSSES. 1 PARTY.", CX, 192, 8, "#fff", { maxW: 262 });
   let y = 206; if (saved) { button("CONTINUE", CX, y, 150, continueRun, true, "#35C46A"); y += 26; }
   button(saved ? "NEW GAME" : "PLAY", CX, y, 150, startRun, !saved); y += 24;
