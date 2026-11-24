@@ -60,7 +60,7 @@ const SFX = {
 const sfx = (n) => SFX[n] && SFX[n]();
 // Music is a playlist: the next track starts with a new level or when one ends, and no track comes back
 // until all the others were played. The party has its own song. No files: silence.
-const PARTY_SONG = "serd-ne-ponyala", ORDER = ["ivan-tuchi", "lm-rozy", "ruki-18", "zveri-vse", "kino-krovi", "kish-kukla", "virus-ruchki", "tatu-dogonyat", "zem-ariv", "mt-vladivostok", "lm-sedaja", "splin-vyhoda", "ivan-revi", "tatu-soshla", "chajf-ojjo", "mt-utekay", "virus-poproshu", "len-www", "zhuki-batareyka"];
+const PARTY_SONG = "serd-ne-ponyala", ORDER = ["ivan-tuchi", "komb-amboy", "lm-rozy", "ruki-18", "lyube-atas", "zveri-vse", "kino-krovi", "karmen-tancuj", "kish-kukla", "virus-ruchki", "pug-ajsberg", "tatu-dogonyat", "zem-ariv", "uma-dozor", "mt-vladivostok", "lm-sedaja", "ddt-osen", "splin-vyhoda", "ivan-revi", "g312-ostanus", "tatu-soshla", "chajf-ojjo", "zveri-dozhdi", "mt-utekay", "sg-lirika", "virus-poproshu", "bi2-serebro", "len-www", "zhuki-batareyka"];
 let played = new Set();
 function playSrc(src) { if (!music) { music = new Audio(); music.volume = 0.45; music.addEventListener("ended", () => playMusic()); } played.add(src); music.loop = false; music.src = src; music.muted = muted; music.play().catch(() => { /* needs a tap first */ }); }
 function playMusic(party) {
