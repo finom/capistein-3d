@@ -76,3 +76,4 @@ Where it is hosted and its address; the final words; the music (other people's s
 - Mouse: a click during play locks the pointer; moving turns, the left button fires, Esc unlocks and pauses.
 - The front page has Open Graph tags and `art/og.png` (from `cover()` in `lib/core.mjs`). The site address is written into `index.html`: change it with the domain.
 - Full screen: a button on the title (bottom left) and on the pause screen, and the F key; hidden where the browser has no full screen (iPhone). The switch happens when the finger or mouse button goes up: browsers refuse it on touch-down.
+- Deploys: the GitHub repo finom/capistein-3d is connected to the Vercel project; a push to `main` deploys to production, other branches are skipped (`ignoreCommand` in `vercel.json`).
