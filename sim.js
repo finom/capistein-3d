@@ -32,7 +32,7 @@ export const DIFF = [
   { name: "HARD", dmg: 1.5, hp: 1.25, lives: 2, score: 1.5 },
 ];
 export const LEVEL_UP = 0.08; // enemy health and every hit on the player grow by this much a level
-export const BOSS_HP = [0, 400, 520, 640, 760, 1000];
+export const BOSS_HP = [0, 520, 400, 640, 760, 1000]; // by kind: the alarm (2) is the first boss, the meeting (1) the second
 export const WEAPON = [
   { name: "CONFETTI CANNON", cool: 12, dmg: 20 },
   { name: "BALLOON BLASTER", cool: 4, dmg: 9 },

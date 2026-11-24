@@ -94,7 +94,16 @@ async function finish() {
   if (!run.id) { end.state = "offline"; return; }
   try { const r = await api("api/submit", { id: run.id, seed: run.seed, ts: run.ts, sig: run.sig, log: run.log, name, diff: run.diff }); Object.assign(end, r, { state: "ok" }); loadTop(); } catch (e) { end.state = "refused"; end.why = e.message; }
 }
-function say(text, ticks = 75) { msg = { text, t: ticks }; }
+function say(text, ticks = 75) { msg = { text, t: ticks }; if (window.__says) window.__says.push([s ? s.level + 1 : 0, text]); /* a test hook */ }
+// what a boss says during its fight (by kind): the next line every 5 seconds, when nothing else is on screen
+const BOSS_SAYS = [
+  ["THIS COULD BE AN EMAIL", "LET'S TAKE IT OFFLINE", "ONE MORE THING...", "CAN YOU SEE MY SCREEN?"],
+  ["5 MORE MINUTES?", "SNOOZE DENIED", "IT'S MONDAY!", "WAKE UP!"],
+  ["#REF!", "#DIV/0!", "CIRCULAR REFERENCE", "FINAL_V2_REAL.XLSX"],
+  ["YOU ARE ABSOLUTELY RIGHT!", "LET ME THINK...", "GREAT QUESTION!", "I'LL FIX THAT", "COMPACTING..."],
+  ["DUE YESTERDAY", "ASAP!", "WHERE IS THE REPORT?", "NO WEEKEND FOR YOU"],
+];
+let bossSayT = 75, bossSayN = 0;
 
 // ---------- input ----------
 const keys = new Set(), tapped = new Set(), down = (c) => keys.has(c) || tapped.has(c); let stick = null, fireId = null, look = null, turnAcc = 0, wpick = 0;
@@ -167,7 +176,7 @@ function tick() {
   }
   if (s.level !== s.shownLevel || (s.mode === "intro" && s.modeT === 1)) { s.shownLevel = s.level; setTheme(LEVELS[s.level], s.level); seen = new Set(); prev = { x: s.p.x, y: s.p.y, a: s.p.a }; if (s.level !== lastSongLevel) { lastSongLevel = s.level; playMusic(); } booms = []; }
   const px = Math.floor(s.p.x), py = Math.floor(s.p.y); for (let y = py - 3; y <= py + 3; y++) for (let x = px - 3; x <= px + 3; x++) seen.add(x + "," + y);
-  if (s.level === 3 && s.bossOn && s.boss && s.boss.hp > 0) { const half = s.boss.hp * 2 < s.boss.max; if (half && !s.saidRight) { s.saidRight = true; say("YOU ARE ABSOLUTELY RIGHT!", 90); } }
+  if (s.mode === "play" && s.bossOn && s.boss && s.boss.hp > 0) { if (--bossSayT <= 0 && !msg) { const l = BOSS_SAYS[s.boss.kind - 1]; say(l[bossSayN++ % l.length], 75); bossSayT = 150; } } else { bossSayT = 75; bossSayN = 0; }
   const egg = EGGS[s.level], nearEgg = !!egg && Math.hypot(egg[0] + 0.5 + ({ E: 1, W: -1 }[egg[2]] || 0) - s.p.x, egg[1] + 0.5 + ({ S: 1, N: -1 }[egg[2]] || 0) - s.p.y) < 1.8; /* in front of the photo, not behind its wall */ if (!nearEgg) atEgg = false; else if (!atEgg && (!msg || msg.egg) && s.mode === "play") { say("CAPYBAR IVANOVICH WAS HERE", 120); msg.egg = true; sfx("pick"); atEgg = true; } // once a visit, on every level; it waits for another message (a pickup next to the photo) to end
   if (msg && --msg.t <= 0) msg = null;
   if (s.tick % 150 === 0) save();
@@ -358,5 +367,5 @@ function loop(t) {
 layout(); await loadArt(); makeShots();
 try { tracks = (await api("music/list.json")).tracks; } catch { tracks = []; }
 const q = new URLSearchParams(location.search); if (q.has("bot")) { try { const m = await import("./bot.mjs"); bot = { fn: m.botInput, mem: {} }; fast = Number(q.get("fast")) || 1; } catch { /* not a dev server */ } }
-await loadTop(); scr = "title"; window.__game = { get s() { return s; }, get scr() { return scr; }, get run() { return run; }, get end() { return end; }, hold(v) { held = v; }, runTo(f, max = 40000) { let n = 0; while (bot && scr === "play" && !f() && n++ < max) tick(); held = true; return n; }, party() { end = { score: 12345, level: 5, won: true, state: "offline" }; partyT = 0; scr = "party"; playMusic(true); } };
+await loadTop(); scr = "title"; window.__game = { get s() { return s; }, get msg() { return msg && msg.text; }, get scr() { return scr; }, get run() { return run; }, get end() { return end; }, hold(v) { held = v; }, runTo(f, max = 40000) { let n = 0; while (bot && scr === "play" && !f() && n++ < max) tick(); held = true; return n; }, party() { end = { score: 12345, level: 5, won: true, state: "offline" }; partyT = 0; scr = "party"; playMusic(true); } };
 requestAnimationFrame(loop);

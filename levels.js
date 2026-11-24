@@ -4,9 +4,9 @@
 // Pickups: o glass of wine, b bottle of wine, a balloon box, s disco ball, k key card, u plush capybara (a life), G balloon blaster, L disco launcher.
 export const LEVELS = [
   {
-    name: "MEETING ROOM", friend: "A FRIEND", boss: "THE MEETING", kind: 1, dir: 0, par: 150, music: 0,
+    name: "MONDAY MORNING", friend: "A FRIEND", boss: "THE ALARM", kind: 2, dir: 0, par: 150, music: 0,
     perk: "+25 TOP MOOD",
-    wall: ["#8FA0CC", "#5C6FA8"], floor: "#3A3780", ceil: "#8A8794", accent: "#FF4FA3",
+    wall: ["#E8B56A", "#B9803C"], floor: "#6B4226", ceil: "#F3E3B5", accent: "#FF9F1C",
     map: [
       "#####################",
       "#P....#.........o...#",
@@ -31,9 +31,9 @@ export const LEVELS = [
     ],
   },
   {
-    name: "MONDAY MORNING", friend: "A FRIEND", boss: "THE ALARM", kind: 2, dir: 0, par: 190, music: 1,
+    name: "MEETING ROOM", friend: "A FRIEND", boss: "THE MEETING", kind: 1, dir: 0, par: 190, music: 1,
     perk: "MOOD GROWS BACK",
-    wall: ["#E8B56A", "#B9803C"], floor: "#6B4226", ceil: "#F3E3B5", accent: "#FF9F1C",
+    wall: ["#8FA0CC", "#5C6FA8"], floor: "#3A3780", ceil: "#8A8794", accent: "#FF4FA3",
     map: [
       "#########################",
       "#P..#.............#..o..#",

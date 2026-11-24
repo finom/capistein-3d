@@ -50,8 +50,8 @@ function tex(paint) {
 }
 // Words on the walls, per level: the office the capybara runs from. Wall art is picked by the wall's place on the map.
 const WORDS = [
-  [["KPI"], ["NO", "FUN"], ["MEETING", "9:00"], ["ASAP"], ["AGENDA", "1 OF 47"]],
   [["MONDAY"], ["WAKE", "UP"], ["06:00"], ["SNOOZE", "DENIED"], ["NO", "BRUNCH"]],
+  [["KPI"], ["NO", "FUN"], ["MEETING", "9:00"], ["ASAP"], ["AGENDA", "1 OF 47"]],
   [["Q4"], ["REPORT", "DUE"], ["BUDGET"], ["ROW", "99999"], ["PIVOT", "TABLE"]],
   [["CONTEXT", "LIMIT"], ["YOU ARE", "ON MUTE"], ["SYNC"], ["PROMPT", "HARDER"], ["QUICK", "CALL?"]],
   [["DEAD", "LINE"], ["TODAY"], ["URGENT"], ["OVER", "TIME"], ["NO", "PARTY"]],

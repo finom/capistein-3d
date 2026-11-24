@@ -63,7 +63,7 @@ Where it is hosted and its address; the final words; the music (other people's s
 
 ## 2026-11-24, later
 
-- Level names: MEETING ROOM, MONDAY MORNING, ACCOUNTING, IT DEPARTMENT, LAST FLOOR. Friends are "A FRIEND". The names of the app's events are gone from the game.
+- Level names: MONDAY MORNING (boss The Alarm; first since 2026-11-24, the user), MEETING ROOM (The Meeting), ACCOUNTING, IT DEPARTMENT, LAST FLOOR. Friends are "A FRIEND". The names of the app's events are gone from the game.
 - Maps are simpler: every fourth thin inner wall is opened, the boss side stays closed behind its door.
 - Easter egg on every level: a framed photo on one wall (`EGGS` in `render.js`), message "CAPYBAR IVANOVICH WAS HERE". The name is always spelled CAPYBAR IVANOVICH.
 - Hosting: Vercel project `capistein-3d`, https://capistein-3d.vercel.app. The build copies the game files into `public/`; `api/*.js` use `lib/core.mjs` and `lib/blob-store.mjs` (private Blob store, a result is a blob name); `TICKET_SECRET` is a project env value. `server.mjs` is the local server with a file store.
@@ -81,3 +81,7 @@ Where it is hosted and its address; the final words; the music (other people's s
 
 - 2026-11-24, late: the video call enemy is the Zoom call (the user's word): a call window with four angry people and a ZOOM header (`art/call-*.png`, drawn by code, a stand-in to revisit), message "ZOOM CALL: YOU WALK SLOWER". The photo hangs on one face of its wall block (`EGGS` has the side), so a level shows it once; the message fires only in front of it. Sound comes back after the phone was locked (an iPhone leaves the audio "interrupted"). The game sits inside the phone's safe area.
 - Harder by level (the user's go, 2026-11-24): enemies 5 / 8 / 11 / 14 / 17, mixed kinds on every level (at least four), and enemy health and every hit on the player grow 8% a level (`LEVEL_UP` in `sim.js`). The bot wins on EASY and NORMAL (7 min), not on HARD; no person has tuned it. iPhone hint: "FULL SCREEN: SAFARI SHARE, ADD TO HOME SCREEN".
+
+## Boss lines (2026-11-24)
+
+A boss says a line every 5 seconds of its fight, in order, when no other message is on screen (`BOSS_SAYS` in `main.js`, by boss kind). The wording is Claude's draft, the user said "yes" to the list. Claude Code starts with "YOU ARE ABSOLUTELY RIGHT!" and still says "SUBAGENTS!" when it calls help.
