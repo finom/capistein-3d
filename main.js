@@ -61,7 +61,7 @@ const sfx = (n) => SFX[n] && SFX[n]();
 // Music is a playlist: the next track starts with a new level or when one ends, and no track comes back
 // until all the others were played. The party has its own song, and so has a boss (by level; null: the playlist goes on):
 // it starts when the boss wakes up, loops, and the playlist comes back with the next level. No files: silence.
-const BOSS_SONG = ["kish-kukla", "uma-dozor", "kish-okhotnik", "kish-myaso", null];
+const BOSS_SONG = ["kish-kukla", "uma-dozor", "kish-okhotnik", "kish-myaso", "agata-tajga"];
 const special = (t) => t.includes(PARTY_SONG) || BOSS_SONG.some((b) => b && t.includes(b));
 const PARTY_SONG = "serd-ne-ponyala", ORDER = ["ivan-tuchi", "komb-amboy", "lm-rozy", "ruki-18", "lyube-atas", "zveri-vse", "kino-krovi", "nau-progulki", "pug-ajsberg", "tatu-dogonyat", "zem-ariv", "kino-vosmi", "mt-vladivostok", "lm-sedaja", "ddt-osen", "splin-vyhoda", "sg-tuman", "ivan-revi", "g312-ostanus", "tatu-soshla", "chajf-ojjo", "nau-krylja", "zveri-dozhdi", "mt-utekay", "sg-lirika", "virus-poproshu", "bi2-serebro", "len-www", "kino-kukushka", "zhuki-batareyka"];
 let played = new Set();
