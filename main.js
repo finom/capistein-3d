@@ -10,7 +10,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), CX = W / 2;
 // The canvas is CW x 480. On a phone CW is 270. In a wide window with a mouse the canvas takes the window's shape:
 // the 3D view fills its width, and the menus and the status bar keep their 270 column in the middle, OX from the left.
 let CW = W, OX = 0, wide = false;
-let atEgg = false, mouseFire = false;
+let atEgg = false, mouseFire = false, autoFire = true; // read from the saved settings once they are loaded
 // on a phone the gun fires by itself while an enemy is in the sights (not the disco launcher: its shots are few)
 function aimed() {
   if (!s || s.mode !== "play" || s.cool > 0) return false; const p = s.p, c = cos(p.a), q = sin(p.a);
@@ -34,6 +34,7 @@ function layout() {
 }
 addEventListener("resize", layout); addEventListener("orientationchange", () => setTimeout(layout, 300)); if (window.visualViewport) visualViewport.addEventListener("resize", layout);
 const store = { get: (k) => { try { return JSON.parse(localStorage.getItem("cap3d." + k)); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem("cap3d." + k, JSON.stringify(v)); } catch { /* private window */ } }, del: (k) => { try { localStorage.removeItem("cap3d." + k); } catch { /* same */ } } };
+autoFire = store.get("auto") !== false;
 
 let scr = "load", s = null, run = null, paused = false, touch = navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches, mapOn = false, muted = !!store.get("mute");
 let diff = [0, 1, 2].includes(store.get("diff")) ? store.get("diff") : 1; // 0 easy, 1 normal, 2 hard
@@ -105,7 +106,7 @@ const BOSS_SAYS = [
 let bossSayT = 75, bossSayN = 0;
 
 // ---------- input ----------
-const keys = new Set(), tapped = new Set(), down = (c) => keys.has(c) || tapped.has(c); let stick = null, look = null, turnAcc = 0, wpick = 0;
+const keys = new Set(), tapped = new Set(), down = (c) => keys.has(c) || tapped.has(c); let stick = null, fireId = null, look = null, turnAcc = 0, wpick = 0;
 const pos = (e) => { const r = canvas.getBoundingClientRect(); return { x: (e.clientX - r.left) * CW / r.width - OX, y: (e.clientY - r.top) * FULL / r.height }; };
 addEventListener("keydown", (e) => {
   if (e.code === "KeyF" && canFs && !e.repeat) doFs();
@@ -129,12 +130,12 @@ canvas.addEventListener("pointerdown", (e) => {
   // a mouse: the first click takes the pointer (Esc gives it back and pauses), then moving turns and the left button fires
   if (e.pointerType === "mouse") { if (!locked) { if (s.mode === "play" && canvas.requestPointerLock) canvas.requestPointerLock(); } else if (e.button === 0) mouseFire = true; return; }
   try { canvas.setPointerCapture(e.pointerId); } catch { /* old browser */ }
-  // a phone: the left thumb moves (the stick starts where the thumb lands), the right thumb looks; the weapon fires by itself when an enemy is in the crosshair
+  // a phone: the left thumb moves (the stick starts where the thumb lands), the right thumb looks; the fire button fires and looks at once
   if (p.x < CX && !stick) stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
-  else if (!look) look = { id: e.pointerId, x: p.x, ox: p.x, oy: p.y };
+  else { if (Math.hypot(p.x - 206, p.y - 430) < 44) fireId = e.pointerId; if (!look) look = { id: e.pointerId, x: p.x }; }
 });
 canvas.addEventListener("pointermove", (e) => { const p = pos(e); if (look && e.pointerId === look.id) { turnAcc += (p.x - look.x) * 7; look.x = p.x; } if (stick && e.pointerId === stick.id) { stick.x = p.x; stick.y = p.y; } });
-const up = (e) => { if (fsAsked) doFs(); if (e.pointerType === "mouse") mouseFire = false; if (look && e.pointerId === look.id) look = null; if (stick && e.pointerId === stick.id) stick = null; };
+const up = (e) => { if (fsAsked) doFs(); if (e.pointerType === "mouse") mouseFire = false; if (look && e.pointerId === look.id) look = null; if (stick && e.pointerId === stick.id) stick = null; if (e.pointerId === fireId) fireId = null; };
 document.addEventListener("mousemove", (e) => { if (document.pointerLockElement === canvas && scr === "play" && !paused) turnAcc += e.movementX * 2.2; });
 document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement !== canvas) { mouseFire = false; if (scr === "play" && s && s.mode === "play" && !bot) paused = true; } });
 canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up); canvas.addEventListener("contextmenu", (e) => e.preventDefault());
@@ -146,7 +147,7 @@ function sample() {
   if (!side) { if (down("ArrowRight")) I.turn += 46; if (down("ArrowLeft")) I.turn -= 46; }
   if (down("Space") || down("ControlLeft") || down("ControlRight") || mouseFire) I.fire = 1;
   if (stick) { I.mx += Math.round(clamp((stick.x - stick.ox) / 16, -2, 2)); I.my += Math.round(clamp((stick.oy - stick.y) / 16, -2, 2)); }
-  if (touch && aimed()) I.fire = 1;
+  if (fireId !== null || (touch && autoFire && aimed())) I.fire = 1;
   const t = clamp(Math.round(turnAcc), -64, 64); turnAcc -= t; if (!look && document.pointerLockElement !== canvas) turnAcc = 0; else turnAcc = clamp(turnAcc, -256, 256); I.turn = clamp(I.turn + t, -64, 64);
   I.my = clamp(I.my, -2, 2); I.mx = clamp(I.mx, -2, 2); I.turn = clamp(I.turn, -64, 64);
   tapped.clear(); return encode(I);
@@ -239,7 +240,7 @@ function drawGame(al) {
   if (s.mode === "clear") { dim(0.88); const b = s.bonus; label(g, s.level === 4 ? "PARTY FOUND!" : "FRIEND SAVED!", CX, 80, 16, "#FFE14A", { maxW: 262 }); if (s.level < 4) { g.drawImage(ART[`friend${s.level}-cheer`], CX - 29, 96, 58, 103); label(g, "PERK: " + L.perk, CX, 212, 8, "#35C46A", { maxW: 262 }); } let y = 232; for (const [k, v] of [["LEVEL", b.clear], [`TIME ${b.secs}S`, b.time], ["MOOD", b.mood]]) { label(g, k, 60, y, 8, "#fff", { align: "left" }); label(g, "+" + v, 210, y, 8, "#FFE14A", { align: "right" }); y += 14; } if (s.modeT > 30 && Math.floor(frameN / 20) % 2) label(g, go, CX, 290, 8, "#FFE14A"); btn(-OX, 0, CW, FULL, () => { tapped.add("Space"); }); }
   if (s.mode === "dead") { g.fillStyle = `rgba(160,10,30,${Math.min(0.7, s.modeT / 40)})`; g.fillRect(-OX, 0, CW, VH); label(g, "MOOD: ZERO", CX, 130, 16, "#fff"); label(g, s.lives > 0 ? `LIVES LEFT: ${s.lives}` : "NO LIVES LEFT", CX, 160, 8, "#FFE14A"); }
   hud();
-  if (paused) { g.fillStyle = "rgba(14,6,28,.75)"; g.fillRect(-OX, 0, CW, FULL); label(g, "PAUSED", CX, 150, 24, "#FFE14A"); button("GO ON", CX, 200, 120, () => { paused = false; }, true); button(muted ? "SOUND: OFF" : "SOUND: ON", CX, 228, 120, () => { muted = !muted; store.set("mute", muted); if (music) music.muted = muted; }, false, "#B9C0FF"); button("QUIT TO TITLE", CX, 256, 120, () => { save(); saved = store.get("run"); scr = "title"; loadTop(); }, false, "#B9C0FF"); let py2 = 284; if (canFs) { button(isFs() ? "LEAVE FULL SCREEN" : "FULL SCREEN", CX, py2, 150, toggleFs, false, "#B9C0FF"); py2 += 28; } }
+  if (paused) { g.fillStyle = "rgba(14,6,28,.75)"; g.fillRect(-OX, 0, CW, FULL); label(g, "PAUSED", CX, 150, 24, "#FFE14A"); button("GO ON", CX, 200, 120, () => { paused = false; }, true); button(muted ? "SOUND: OFF" : "SOUND: ON", CX, 228, 120, () => { muted = !muted; store.set("mute", muted); if (music) music.muted = muted; }, false, "#B9C0FF"); button("QUIT TO TITLE", CX, 256, 120, () => { save(); saved = store.get("run"); scr = "title"; loadTop(); }, false, "#B9C0FF"); let py2 = 284; if (canFs) { button(isFs() ? "LEAVE FULL SCREEN" : "FULL SCREEN", CX, py2, 150, toggleFs, false, "#B9C0FF"); py2 += 28; } if (touch) button(autoFire ? "AUTO FIRE: ON" : "AUTO FIRE: OFF", CX, py2, 150, () => { autoFire = !autoFire; store.set("auto", autoFire); sfx("ui"); }, false, "#B9C0FF"); }
   else if (s.mode === "play") { const E = W + OX; box(E - 22, 34, 18, 16, "#1B1E4B"); label(g, "II", E - 13, 42, 8, "#fff", { stroke: null }); btn(E - 28, 24, 28, 34, () => { paused = true; }); box(E - 44, 34, 18, 16, mapOn ? "#35C46A" : "#1B1E4B"); label(g, "M", E - 35, 42, 8, "#fff", { stroke: null }); btn(E - 58, 24, 30, 34, () => { mapOn = !mapOn; }); }
 }
 function drawMap() {
@@ -258,14 +259,14 @@ function hud() {
   box(98, y + 3, 34, 34, "#14091C"); g.drawImage(ART[p.hurt > 0 || s.mode === "dead" ? "hero-hurt" : s.mode === "clear" || s.fireT < 8 ? "hero-glad" : "hero-normal"], 99, y + 4);
   label(g, s.weapon === 0 ? "CONFETTI" : s.weapon === 1 ? "BALLOONS" : "DISCO", 138, y + 9, 8, "#FFE14A", { align: "left" }); label(g, s.weapon === 0 ? "ENDLESS" : String(s.ammo[s.weapon]), 138, y + 25, s.weapon === 0 ? 8 : 16, "#fff", { align: "left" });
   label(g, "LIVES", W - 6, y + 9, 8, "#FF8A8A", { align: "right" }); label(g, "x" + s.lives, W - 6, y + 25, 16, "#fff", { align: "right" });
-  // under the bar: friends (perks) and weapons; on a phone also the move stick and the look stick
+  // under the bar: friends (perks) and weapons; on a phone also the stick and the fire button
   if (wide) return;
   const py = y + 44;
   for (let i = 0; i < 4; i++) { const has = s.perks & (1 << i), x = 6 + i * 22; box(x, py, 20, 20, has ? LEVELS[i].accent : "#241C3A"); if (has) g.drawImage(ART["hero-glad"], 0, 0, 32, 32, x + 2, py + 2, 16, 16); }
   for (let i = 0; i < 3; i++) { const x = 180 + i * 29, has = s.weapons[i]; box(x, py, 26, 20, s.weapon === i ? "#FFE14A" : has ? "#3A3F7A" : "#241C3A"); if (has) { const im = ART[["can-idle", "gun-idle", "disco"][i]]; g.drawImage(im, x + 3, py + 2, 20, 16); } label(g, i + 1, x + 4, py + 5, 8, "#fff", { align: "left" }); btn(x - 1, py - 4, 29, 28, () => { wpick = i + 1; }); }
   if (touch) {
     const bx0 = stick ? stick.ox : 64, by0 = stick ? stick.oy : 430; g.globalAlpha = stick ? 0.8 : 1; g.fillStyle = "#241C3A"; g.beginPath(); g.arc(bx0, by0, 34, 0, 7); g.fill(); const sx = stick ? clamp(stick.x - stick.ox, -24, 24) : 0, sy = stick ? clamp(stick.y - stick.oy, -24, 24) : 0; g.fillStyle = "#5A63C8"; g.beginPath(); g.arc(bx0 + sx, by0 + sy, 16, 0, 7); g.fill(); g.globalAlpha = 1;
-    { const lx0 = look ? look.ox : 206, ly0 = look ? look.oy : 430, lx = look ? clamp(look.x - look.ox, -24, 24) : 0; g.globalAlpha = look ? 0.8 : 1; g.fillStyle = "#241C3A"; g.beginPath(); g.arc(lx0, ly0, 34, 0, 7); g.fill(); g.fillStyle = "#FF4FA3"; g.beginPath(); g.arc(lx0 + lx, ly0, 16, 0, 7); g.fill(); g.globalAlpha = 1; }
+    g.fillStyle = fireId !== null ? "#FFE14A" : "#FF4FA3"; g.beginPath(); g.arc(206, 430, 34, 0, 7); g.fill(); label(g, "FIRE", 206, 430, 8, "#14091C", { stroke: null }); label(g, autoFire ? "AUTO FIRE ON" : "", 206, 472, 8, "#8A90D8", { stroke: null });
   } else { label(g, "ARROWS WALK  SPACE FIRE", CX, py + 36, 8, "#8A90D8", { stroke: null }); label(g, "A D SIDE  1 2 3 GUN", CX, py + 50, 8, "#8A90D8", { stroke: null }); label(g, "M MAP  P PAUSE  N SOUND", CX, py + 64, 8, "#8A90D8", { stroke: null }); }
 }
 
