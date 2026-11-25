@@ -191,7 +191,7 @@ function tick() {
     else if (n === "held") { say("ZOOM CALL: YOU WALK SLOWER", 70); sfx("wake"); }
     else if (n === "call") { sfx("wake"); if (s.level === 3) say("SUBAGENTS!", 60); }
   }
-  if (s.level !== s.shownLevel || (s.mode === "intro" && s.modeT === 1)) { s.shownLevel = s.level; setTheme(LEVELS[s.level], s.level); seen = new Set(); prev = { x: s.p.x, y: s.p.y, a: s.p.a }; if (s.level !== lastSongLevel) { lastSongLevel = s.level; playMusic(); } booms = []; }
+  if (s.level !== s.shownLevel || (s.mode === "intro" && s.modeT === 1)) { s.shownLevel = s.level; setTheme(LEVELS[s.level], s.level); seen = new Set(); prev = { x: s.p.x, y: s.p.y, a: s.p.a }; if (s.level !== lastSongLevel || (music && music.loop)) { lastSongLevel = s.level; playMusic(); } /* a level started again after a lost life: the boss song stops too */ booms = []; }
   const px = Math.floor(s.p.x), py = Math.floor(s.p.y); for (let y = py - 3; y <= py + 3; y++) for (let x = px - 3; x <= px + 3; x++) seen.add(x + "," + y);
   if (s.mode === "play" && s.bossOn && s.boss && s.boss.hp > 0) { if (--bossSayT <= 0 && !msg) { const l = BOSS_SAYS[s.boss.kind - 1]; say(l[bossSayN++ % l.length], 75); bossSayT = 150; } } else { bossSayT = 75; bossSayN = 0; }
   const egg = EGGS[s.level], nearEgg = !!egg && Math.hypot(egg[0] + 0.5 + ({ E: 1, W: -1 }[egg[2]] || 0) - s.p.x, egg[1] + 0.5 + ({ S: 1, N: -1 }[egg[2]] || 0) - s.p.y) < 1.8; /* in front of the photo, not behind its wall */ if (!nearEgg) atEgg = false; else if (!atEgg && (!msg || msg.egg) && s.mode === "play") { say("CAPYBAR IVANOVICH WAS HERE", 120); msg.egg = true; sfx("pick"); atEgg = true; } // once a visit, on every level; it waits for another message (a pickup next to the photo) to end
