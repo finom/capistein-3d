@@ -38,7 +38,7 @@ autoFire = store.get("auto") !== false;
 
 let scr = "load", s = null, run = null, paused = false, touch = navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches, mapOn = false, muted = !!store.get("mute");
 let diff = [0, 1, 2].includes(store.get("diff")) ? store.get("diff") : 1; // 0 easy, 1 normal, 2 hard
-let name = store.get("name") || [Math.floor(Math.random() * 16), Math.floor(Math.random() * 16)];
+let name = store.get("name") || [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)];
 let top = [], end = null, saved = store.get("run"), msg = null, parts = [], booms = [], seen = new Set(), prev = null, acc = 0, last = 0, frameN = 0, buttons = [], shake = 0, online = true;
 
 // ---------- sound ----------
@@ -340,7 +340,7 @@ function drawTitle() {
   button(saved ? "NEW GAME" : "PLAY", CX, y, 150, startRun, !saved); y += 24;
   DIFF.forEach((d, i) => button(d.name, CX - 62 + i * 62, y, 58, () => { diff = i; store.set("diff", i); sfx("ui"); }, false, i === diff ? "#FFE14A" : "#8A90D8")); y += 24;
   label(g, ["MORE LIVES, HALF SCORE", "THE USUAL RULES", "2 LIVES, SCORE X1.5"][diff], CX, y + 4, 8, "#8A90D8", { stroke: null, maxW: 262 }); y += 14;
-  label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null }); button(NAME_A[name[0]] + " " + NAME_B[name[1]], CX, y + 12, 190, () => { name = [Math.floor(Math.random() * 16), Math.floor(Math.random() * 16)]; store.set("name", name); sfx("ui"); }, false, "#B9C0FF"); y += 44;
+  label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null }); button(NAME_A[name[0]] + " " + NAME_B[name[1]], CX, y + 12, 190, () => { name = [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)]; store.set("name", name); sfx("ui"); }, false, "#B9C0FF"); y += 44;
   label(g, online ? "TOP PARTY ANIMALS" : "NO SERVER: SCORES ARE NOT SAVED", CX, y, 8, "#FF8A8A", { maxW: 262 }); y += 14;
   top.slice(0, 7).forEach((r, i) => { label(g, `${i + 1}. ${r.name}${[" E", "", " H"][r.diff ?? 1]}`, 16, y, 8, "#fff", { align: "left", stroke: null }); label(g, r.score, W - 16, y, 8, r.won ? "#FFE14A" : "#B9C0FF", { align: "right", stroke: null }); y += 12; });
   if (canFs) { label(g, isFs() ? "LEAVE FULL SCREEN" : "FULL SCREEN", 6, FULL - 10, 8, "#8A90D8", { align: "left", stroke: null }); btn(0, FULL - 22, 140, 22, toggleFs); }

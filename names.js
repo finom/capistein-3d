@@ -1,4 +1,7 @@
 // A player's name is two picks from these lists, so nobody types text that others see.
-export const NAME_A = ["HAPPY", "SLEEPY", "BRAVE", "LAZY", "FANCY", "SUNNY", "CHILL", "MIGHTY", "SNEAKY", "JOLLY", "FLUFFY", "TURBO", "COSMIC", "ROYAL", "SPICY", "DISCO"];
-export const NAME_B = ["CAPY", "BARA", "ORANGE", "DANCER", "HERO", "NINJA", "PANCAKE", "DJ", "SWIMMER", "NAPPER", "BOSS", "FRIEND", "PIXEL", "PARTY", "RAVER", "BUDDY"];
+// A saved name is the two places in the lists: new words go at the end only.
+export const NAME_A = ["HAPPY", "SLEEPY", "BRAVE", "LAZY", "FANCY", "SUNNY", "CHILL", "MIGHTY", "SNEAKY", "JOLLY", "FLUFFY", "TURBO", "COSMIC", "ROYAL", "SPICY", "DISCO",
+  "GROOVY", "CHEEKY", "DIZZY", "FUNKY", "GIANT", "TINY", "WILD", "SWEET", "LUCKY", "NOBLE", "RUSTY", "SALTY", "HUNGRY", "DREAMY", "BOUNCY", "ELECTRIC"];
+export const NAME_B = ["CAPY", "BARA", "ORANGE", "DANCER", "HERO", "NINJA", "PANCAKE", "DJ", "SWIMMER", "NAPPER", "BOSS", "FRIEND", "PIXEL", "PARTY", "RAVER", "BUDDY",
+  "WIZARD", "PIRATE", "KNIGHT", "LEGEND", "NOODLE", "MANGO", "ROCKET", "CAPTAIN", "MUFFIN", "GHOST", "TIGER", "COWBOY", "SAILOR", "CHAMP", "BOOGIE", "POTATO"];
 export const nameOf = (n) => NAME_A[n[0]] + " " + NAME_B[n[1]];
