@@ -138,6 +138,8 @@ canvas.addEventListener("pointermove", (e) => { const p = pos(e); if (look && e.
 const up = (e) => { if (fsAsked) doFs(); if (e.pointerType === "mouse") mouseFire = false; if (look && e.pointerId === look.id) look = null; if (stick && e.pointerId === stick.id) stick = null; if (e.pointerId === fireId) fireId = null; };
 document.addEventListener("mousemove", (e) => { if (document.pointerLockElement === canvas && scr === "play" && !paused) turnAcc += e.movementX * 2.2; });
 document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement !== canvas) { mouseFire = false; if (scr === "play" && s && s.mode === "play" && !bot) paused = true; } });
+// a drag on the page must stay in the game: without this an in-app browser (Telegram) takes a swipe as "close the window"
+for (const n of ["touchmove", "gesturestart"]) document.addEventListener(n, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up); canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 function sample() {
   const I = { my: 0, mx: 0, turn: 0, fire: 0, weapon: wpick }; wpick = 0;
