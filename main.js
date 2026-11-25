@@ -62,9 +62,9 @@ const sfx = (n) => SFX[n] && SFX[n]();
 // Music is a playlist: the next track starts with a new level or when one ends, and no track comes back
 // until all the others were played. The party has its own two songs, and a boss has one (by level; null: the playlist goes on):
 // it starts when the boss wakes up, loops, and the playlist comes back with the next level. No files: silence.
-const BOSS_SONG = ["kish-kukla", "uma-dozor", "kish-okhotnik", "kish-myaso", "agata-tajga"];
+const BOSS_SONG = ["kish-kukla", null, "kish-okhotnik", "kish-myaso", "agata-tajga"]; // by level; none for level 2 yet: the level's song plays on
 const special = (t) => PARTY_SONGS.some((p) => t.includes(p)) || BOSS_SONG.some((b) => b && t.includes(b));
-const PARTY_SONGS = ["ruki-18", "serd-ne-ponyala"], ORDER = ["ivan-tuchi", "komb-amboy", "lm-rozy", "lyube-atas", "zveri-vse", "kino-krovi", "nau-progulki", "pug-ajsberg", "tatu-dogonyat", "zem-ariv", "kino-vosmi", "mt-vladivostok", "lm-sedaja", "ddt-osen", "splin-vyhoda", "sg-tuman", "ivan-revi", "g312-ostanus", "tatu-soshla", "chajf-ojjo", "nau-krylja", "zveri-dozhdi", "mt-utekay", "sg-lirika", "virus-poproshu", "bi2-serebro", "len-www", "kino-kukushka", "zhuki-batareyka"];
+const PARTY_SONGS = ["ruki-18", "serd-ne-ponyala"], ORDER = ["ivan-tuchi", "komb-amboy", "lm-rozy", "zveri-vse", "kino-krovi", "nau-progulki", "pug-ajsberg", "tatu-dogonyat", "zem-ariv", "kino-vosmi", "mt-vladivostok", "lm-sedaja", "ddt-osen", "splin-vyhoda", "sg-tuman", "ivan-revi", "g312-ostanus", "tatu-soshla", "chajf-ojjo", "nau-krylja", "zveri-dozhdi", "mt-utekay", "sg-lirika", "virus-poproshu", "bi2-serebro", "len-www", "kino-kukushka", "zhuki-batareyka"];
 let played = new Set(), partyQ = [];
 function playSrc(src, loop = false) { if (!music) { music = new Audio(); music.volume = 0.45; music.addEventListener("ended", () => playMusic()); } played.add(src); music.loop = loop; music.src = src; music.muted = muted; music.play().catch(() => { /* needs a tap first */ }); }
 function bossMusic() { const b = BOSS_SONG[s.level], t = b && tracks.find((x) => x.includes(b)); if (t && !(music && music.loop && music.src.endsWith(t))) playSrc(t, true); return !!t; }
@@ -132,8 +132,9 @@ canvas.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "mouse") { if (!locked) { if (s.mode === "play" && canvas.requestPointerLock) canvas.requestPointerLock(); } else if (e.button === 0) mouseFire = true; return; }
   try { canvas.setPointerCapture(e.pointerId); } catch { /* old browser */ }
   // a phone: the left thumb moves (the stick starts where the thumb lands), the right thumb looks; the fire button fires and looks at once
-  if (p.x < CX && !stick) stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
-  else { if (Math.hypot(p.x - 206, p.y - 430) < 44) fireId = e.pointerId; if (!look) look = { id: e.pointerId, x: p.x }; }
+  // A new thumb takes over its side: a phone does not always report the end of a touch (a swipe from the screen's edge), and the old one must not block the next.
+  if (p.x < CX) stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
+  else { fireId = Math.hypot(p.x - 206, p.y - 430) < 44 ? e.pointerId : null; look = { id: e.pointerId, x: p.x }; }
 });
 canvas.addEventListener("pointermove", (e) => { const p = pos(e); if (look && e.pointerId === look.id) { turnAcc += (p.x - look.x) * 7; look.x = p.x; } if (stick && e.pointerId === stick.id) { stick.x = p.x; stick.y = p.y; } });
 const up = (e) => { if (fsAsked) doFs(); if (e.pointerType === "mouse") mouseFire = false; if (look && e.pointerId === look.id) look = null; if (stick && e.pointerId === stick.id) stick = null; if (e.pointerId === fireId) fireId = null; };
@@ -141,7 +142,10 @@ document.addEventListener("mousemove", (e) => { if (document.pointerLockElement 
 document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement !== canvas) { mouseFire = false; if (scr === "play" && s && s.mode === "play" && !bot) paused = true; } });
 // a drag on the page must stay in the game: without this an in-app browser (Telegram) takes a swipe as "close the window"
 for (const n of ["touchmove", "gesturestart"]) document.addEventListener(n, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
-canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up); canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+const letGo = () => { stick = null; look = null; fireId = null; }; // no finger on the screen: nothing is held
+for (const n of ["touchend", "touchcancel"]) document.addEventListener(n, (e) => { if (e.touches.length === 0) letGo(); });
+addEventListener("blur", letGo); document.addEventListener("visibilitychange", letGo); canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 function sample() {
   const I = { my: 0, mx: 0, turn: 0, fire: 0, weapon: wpick }; wpick = 0;
   if (down("ArrowUp") || down("KeyW")) I.my += 2; if (down("ArrowDown") || down("KeyS")) I.my -= 2;
