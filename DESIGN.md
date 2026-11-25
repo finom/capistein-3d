@@ -31,7 +31,7 @@ Every level: start, a maze with enemies and pickups, a key card, a locked door, 
 ## Controls
 
 - Laptop: arrows walk and turn, space fires, 1 2 3 pick a weapon, M map, P pause. (A and D step sideways.)
-- Phone: the left half of the screen is the walk stick (it starts where the thumb lands), the right half turns the view, the fire button fires and turns at once; auto fire is on by default, for all three weapons (it fires when an enemy is in the crosshair and in sight; a switch on the pause screen, saved); a hit buzzes the phone; the pause and map buttons have big hit areas.
+- Phone: the left half of the screen is the walk stick (it starts where the thumb lands), the right half turns the view (a look stick is drawn where the thumb lands); no fire button: auto fire is always on, for all three weapons (it fires when an enemy is in the crosshair and in sight); a hit buzzes the phone; the pause and map buttons have big hit areas.
 
 ## A result that cannot be made up
 
