@@ -133,7 +133,7 @@ canvas.addEventListener("pointerdown", (e) => {
   if (p.x < CX && !stick) stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
   else if (!look) look = { id: e.pointerId, x: p.x, ox: p.x, oy: p.y };
 });
-canvas.addEventListener("pointermove", (e) => { const p = pos(e); if (look && e.pointerId === look.id) look.x = p.x; if (stick && e.pointerId === stick.id) { stick.x = p.x; stick.y = p.y; } });
+canvas.addEventListener("pointermove", (e) => { const p = pos(e); if (look && e.pointerId === look.id) { turnAcc += (p.x - look.x) * 7; look.x = p.x; } if (stick && e.pointerId === stick.id) { stick.x = p.x; stick.y = p.y; } });
 const up = (e) => { if (fsAsked) doFs(); if (e.pointerType === "mouse") mouseFire = false; if (look && e.pointerId === look.id) look = null; if (stick && e.pointerId === stick.id) stick = null; };
 document.addEventListener("mousemove", (e) => { if (document.pointerLockElement === canvas && scr === "play" && !paused) turnAcc += e.movementX * 2.2; });
 document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement !== canvas) { mouseFire = false; if (scr === "play" && s && s.mode === "play" && !bot) paused = true; } });
@@ -146,9 +146,8 @@ function sample() {
   if (!side) { if (down("ArrowRight")) I.turn += 46; if (down("ArrowLeft")) I.turn -= 46; }
   if (down("Space") || down("ControlLeft") || down("ControlRight") || mouseFire) I.fire = 1;
   if (stick) { I.mx += Math.round(clamp((stick.x - stick.ox) / 16, -2, 2)); I.my += Math.round(clamp((stick.oy - stick.y) / 16, -2, 2)); }
-  if (look) { const v = clamp((look.x - look.ox) / 26, -1, 1); I.turn += Math.round(Math.sign(v) * Math.abs(v) ** 1.5 * 54); } /* the look stick: the further from where the thumb landed, the faster the turn; it keeps turning while held */
   if (touch && aimed()) I.fire = 1;
-  const t = clamp(Math.round(turnAcc), -64, 64); turnAcc -= t; if (document.pointerLockElement !== canvas) turnAcc = 0; else turnAcc = clamp(turnAcc, -256, 256); I.turn = clamp(I.turn + t, -64, 64);
+  const t = clamp(Math.round(turnAcc), -64, 64); turnAcc -= t; if (!look && document.pointerLockElement !== canvas) turnAcc = 0; else turnAcc = clamp(turnAcc, -256, 256); I.turn = clamp(I.turn + t, -64, 64);
   I.my = clamp(I.my, -2, 2); I.mx = clamp(I.mx, -2, 2); I.turn = clamp(I.turn, -64, 64);
   tapped.clear(); return encode(I);
 }
