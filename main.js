@@ -59,12 +59,12 @@ const SFX = {
   boom: () => { tone("noise", 1800, 60, 0.5, 0.35); tone("sine", 120, 40, 0.4, 0.3); }, wind: () => tone("square", 200, 600, 0.4, 0.12), wake: () => tone("square", 150, 110, 0.08, 0.06), ui: () => tone("square", 700, 900, 0.06, 0.1),
 };
 const sfx = (n) => SFX[n] && SFX[n]();
-// Music is a playlist: the next track starts with a new level or when one ends, and no track comes back
+// Music is a playlist in a random order: the next track starts with a new level or when one ends, and no track comes back
 // until all the others were played. The party has its own two songs, and a boss has one (by level; null: the playlist goes on):
 // it starts when the boss wakes up, loops, and the playlist comes back with the next level. No files: silence.
 const BOSS_SONG = ["kish-kukla", "kish-kukla", "kish-okhotnik", "kish-myaso", "agata-tajga"]; // by level; the first two bosses share one
 const special = (t) => PARTY_SONGS.some((p) => t.includes(p)) || BOSS_SONG.some((b) => b && t.includes(b));
-const PARTY_SONGS = ["ruki-18", "serd-ne-ponyala"], ORDER = ["ivan-tuchi", "komb-amboy", "lm-rozy", "zveri-vse", "kino-krovi", "nau-progulki", "pug-ajsberg", "tatu-dogonyat", "zem-ariv", "kino-vosmi", "mt-vladivostok", "lm-sedaja", "ddt-osen", "splin-vyhoda", "sg-tuman", "ivan-revi", "g312-ostanus", "tatu-soshla", "chajf-ojjo", "nau-krylja", "zveri-dozhdi", "mt-utekay", "sg-lirika", "virus-poproshu", "bi2-serebro", "len-www", "kino-kukushka", "zhuki-batareyka"];
+const PARTY_SONGS = ["ruki-18", "serd-ne-ponyala"];
 let played = new Set(), partyQ = [];
 function playSrc(src, loop = false) { if (!music) { music = new Audio(); music.volume = 0.45; music.addEventListener("ended", () => playMusic()); } played.add(src); music.loop = loop; music.src = src; music.muted = muted; music.play().catch(() => { /* needs a tap first */ }); }
 function bossMusic() { const b = BOSS_SONG[s.level], t = b && tracks.find((x) => x.includes(b)); if (t && !(music && music.loop && music.src.endsWith(t))) playSrc(t, true); return !!t; }
@@ -72,9 +72,9 @@ function playMusic(party) {
   if (!tracks.length) return;
   if (party) partyQ = PARTY_SONGS.slice(); /* the party: its songs in order, then the playlist goes on with what was not played */
   while (partyQ.length) { const n = partyQ.shift(), p = tracks.find((t) => t.includes(n)); if (p) return playSrc(p); }
-  const pool = tracks.filter((t) => !special(t)).sort((x, y) => { const ix = ORDER.findIndex((o) => x.includes(o)), iy = ORDER.findIndex((o) => y.includes(o)); return (ix < 0 ? 99 : ix) - (iy < 0 ? 99 : iy); });
+  const pool = tracks.filter((t) => !special(t));
   if (!pool.length) return; let left = pool.filter((t) => !played.has(t)); if (!left.length) { const last = music && music.src; played = new Set(); left = pool.filter((t) => pool.length < 2 || !(last && last.endsWith(t))); }
-  playSrc(left[0]);
+  playSrc(left[Math.floor(Math.random() * left.length)]); // any of those not played yet
 }
 
 // ---------- the server ----------
