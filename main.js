@@ -124,6 +124,7 @@ addEventListener("keyup", (e) => keys.delete(e.code));
 addEventListener("blur", () => { keys.clear(); if (scr === "play" && s.mode === "play" && !bot) paused = true; });
 window.addEventListener("pagehide", () => { stale = true; });
 document.addEventListener("visibilitychange", () => { if (document.hidden) { stale = true; if (scr === "play") { paused = !bot; save(); } if (music) music.pause(); } else { if (ac && ac.state !== "running") { try { const r = ac.resume(); if (r && r.catch) r.catch(() => {}); } catch { /* next tap */ } } if (music && scr !== "load") music.play().catch(() => {}); } });
+let lastDown = null, fingers = 0, sawTouch = false; const letGo = () => { stick = null; look = null; fireId = null; }; // no finger on the screen: nothing is held
 canvas.addEventListener("pointerdown", (e) => {
   e.preventDefault(); audio(); if (e.pointerType === "touch") touch = true; const p = pos(e), locked = document.pointerLockElement === canvas;
   if (!locked) for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) { b.fn(); return; } } // the last one drawn is on top
@@ -132,9 +133,11 @@ canvas.addEventListener("pointerdown", (e) => {
   if (e.pointerType === "mouse") { if (!locked) { if (s.mode === "play" && canvas.requestPointerLock) canvas.requestPointerLock(); } else if (e.button === 0) mouseFire = true; return; }
   try { canvas.setPointerCapture(e.pointerId); } catch { /* old browser */ }
   // a phone: the left thumb moves (the stick starts where the thumb lands), the right thumb looks; the fire button fires and looks at once
-  // A new thumb takes over its side: a phone does not always report the end of a touch (a swipe from the screen's edge), and the old one must not block the next.
-  if (p.x < CX) stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
-  else { fireId = Math.hypot(p.x - 206, p.y - 430) < 44 ? e.pointerId : null; look = { id: e.pointerId, x: p.x }; }
+  // While the stick is held, a second finger anywhere looks (a swipe over the view turns).
+  // A phone does not always report the end of a touch (a swipe from the screen's edge): with no finger down, whatever is still held is let go first.
+  lastDown = { id: e.pointerId, x: p.x, y: p.y }; if (sawTouch && fingers === 0) letGo();
+  if (p.x < CX && !stick) stick = { id: e.pointerId, ox: p.x, oy: p.y, x: p.x, y: p.y };
+  else { if (Math.hypot(p.x - 206, p.y - 430) < 44) fireId = e.pointerId; if (!look) look = { id: e.pointerId, x: p.x }; }
 });
 canvas.addEventListener("pointermove", (e) => { const p = pos(e); if (look && e.pointerId === look.id) { turnAcc += (p.x - look.x) * 7; look.x = p.x; } if (stick && e.pointerId === stick.id) { stick.x = p.x; stick.y = p.y; } });
 const up = (e) => { if (fsAsked) doFs(); if (e.pointerType === "mouse") mouseFire = false; if (look && e.pointerId === look.id) look = null; if (stick && e.pointerId === stick.id) stick = null; if (e.pointerId === fireId) fireId = null; };
@@ -143,8 +146,14 @@ document.addEventListener("pointerlockchange", () => { if (document.pointerLockE
 // a drag on the page must stay in the game: without this an in-app browser (Telegram) takes a swipe as "close the window"
 for (const n of ["touchmove", "gesturestart"]) document.addEventListener(n, (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
-const letGo = () => { stick = null; look = null; fireId = null; }; // no finger on the screen: nothing is held
-for (const n of ["touchend", "touchcancel"]) document.addEventListener(n, (e) => { if (e.touches.length === 0) letGo(); });
+// The touch list is the phone's own count of fingers, so it shows a hold whose end was never reported.
+for (const n of ["touchend", "touchcancel"]) document.addEventListener(n, (e) => { sawTouch = true; fingers = e.touches.length; if (fingers === 0) letGo(); });
+document.addEventListener("touchstart", (e) => {
+  sawTouch = true; fingers = e.touches.length; if (fingers !== 1 || !lastDown) return;
+  const id = lastDown.id; // the one finger down is the one that has just landed: the rest is stale
+  if (stick && stick.id !== id) stick = null; if (look && look.id !== id) look = null; if (fireId !== null && fireId !== id) fireId = null;
+  if (!stick && look && look.id === id && lastDown.x < CX) { stick = { id, ox: lastDown.x, oy: lastDown.y, x: lastDown.x, y: lastDown.y }; look = null; } // it landed on the left while a stale stick was in its way
+});
 addEventListener("blur", letGo); document.addEventListener("visibilitychange", letGo); canvas.addEventListener("contextmenu", (e) => e.preventDefault());
 function sample() {
   const I = { my: 0, mx: 0, turn: 0, fire: 0, weapon: wpick }; wpick = 0;
