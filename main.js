@@ -55,6 +55,7 @@ const SFX = {
   pick: () => { tone("square", 660, 660, 0.06, 0.12); tone("square", 990, 990, 0.1, 0.12, 0.06); }, door: () => { tone("square", 220, 440, 0.25, 0.15); }, eshoot: () => tone("triangle", 500, 250, 0.1, 0.1),
   boss: () => { for (let i = 0; i < 3; i++) tone("sawtooth", 160, 150, 0.18, 0.2, i * 0.22); }, bossdead: () => { [523, 659, 784, 1047].forEach((f, i) => tone("square", f, f, 0.16, 0.15, i * 0.12)); tone("noise", 3000, 100, 0.7, 0.25); },
   clear: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone("square", f, f, 0.14, 0.14, i * 0.1)), dead: () => [392, 330, 262, 196].forEach((f, i) => tone("sawtooth", f, f * 0.9, 0.25, 0.18, i * 0.2)),
+  scratch: () => { tone("sawtooth", 900, 140, 0.12, 0.2); tone("noise", 2600, 500, 0.12, 0.2); tone("sawtooth", 160, 1000, 0.1, 0.2, 0.13); tone("noise", 600, 2800, 0.1, 0.18, 0.13); }, // a record scratch: down, then back up
   boom: () => { tone("noise", 1800, 60, 0.5, 0.35); tone("sine", 120, 40, 0.4, 0.3); }, wind: () => tone("square", 200, 600, 0.4, 0.12), wake: () => tone("square", 150, 110, 0.08, 0.06), ui: () => tone("square", 700, 900, 0.06, 0.1),
 };
 const sfx = (n) => SFX[n] && SFX[n]();
@@ -173,6 +174,7 @@ function tick() {
     else if (n === "boss") { bossMusic(); sfx("boss"); say(LEVELS[s.level].boss + "!", 90); }
     else if (n === "bossdead") { sfx("bossdead"); say(s.level === 4 ? "GO TO THE PARTY!" : "SAVE YOUR FRIEND!", 120); shake = 10; }
     else if (n === "clear" || n === "dead" || n === "hit" || n === "kill" || n === "eshoot" || n === "wind") sfx(n);
+    else if (n === "egg") { say("CAPYBAR IVANOVICH: NO REQUESTS!", 90); sfx("scratch"); }
     else if (n === "held") { say("ZOOM CALL: YOU WALK SLOWER", 70); sfx("wake"); }
     else if (n === "call") { sfx("wake"); if (s.level === 3) say("SUBAGENTS!", 60); }
   }
@@ -192,6 +194,12 @@ function makeShots() {
   mk("ring", 12, 12, (x) => { x.fillStyle = "#14091C"; x.fillRect(2, 0, 8, 12); x.fillRect(0, 2, 12, 8); x.fillStyle = "#FF3B3B"; x.fillRect(3, 1, 6, 10); x.fillRect(1, 3, 10, 6); x.fillStyle = "#FFD0D0"; x.fillRect(4, 3, 3, 3); });
   mk("slide", 14, 11, (x) => { x.fillStyle = "#14091C"; x.fillRect(0, 0, 14, 11); x.fillStyle = "#FFF7E0"; x.fillRect(1, 1, 12, 9); x.fillStyle = "#FF3B3B"; x.fillRect(3, 5, 2, 4); x.fillRect(6, 3, 2, 6); x.fillRect(9, 4, 2, 5); });
   mk("cell", 12, 12, (x) => { x.fillStyle = "#14091C"; x.fillRect(0, 0, 12, 12); x.fillStyle = "#35C46A"; x.fillRect(1, 1, 10, 10); x.fillStyle = "#D8FFE0"; x.fillRect(2, 2, 3, 3); x.fillRect(7, 7, 3, 3); });
+  for (const [n, t] of [["record", 0], ["record2", 1]]) mk(n, 16, 16, (x) => { // the DJ's headphones (the rules call the shot "record"), two frames so they wobble
+    const R = (c, ...r) => { x.fillStyle = c; for (let i = 0; i < r.length; i += 4) x.fillRect(r[i], r[i + 1] + t, r[i + 2], r[i + 3]); };
+    R("#14091C", 5, 0, 6, 1, 3, 1, 10, 1, 2, 2, 3, 1, 11, 2, 3, 1, 1, 3, 3, 4, 12, 3, 3, 4, 1, 7, 4, 1, 11, 7, 4, 1, 0, 8, 5, 5, 11, 8, 5, 5, 1, 13, 4, 1, 11, 13, 4, 1); // band and the cups' outline
+    R("#C8CCD8", 5, 1, 6, 1, 3, 2, 2, 1, 11, 2, 2, 1, 2, 3, 1, 4, 13, 3, 1, 4); // the band
+    R("#FF3B3B", 1, 8, 3, 5, 12, 8, 3, 5); R("#FFD0D0", 1, 9, 1, 2, 12, 9, 1, 2); R("#14091C", 4, 9, 1, 3, 11, 9, 1, 3); // the cups and their pads
+  });
   mk("flash", 16, 16, (x) => { x.fillStyle = "#FFE14A"; x.fillRect(4, 0, 8, 16); x.fillRect(0, 4, 16, 8); x.fillStyle = "#fff"; x.fillRect(5, 3, 6, 10); x.fillRect(3, 5, 10, 6); });
 }
 const ESPR = { l: ["laptop", 0.55, 0], c: ["clock", 0.6, 0], m: ["mail", 0.36, 0.3], p: ["printer", 0.6, 0], t: ["phone", 0.64, 0], v: ["call", 0.6, 0.12] };
@@ -206,7 +214,7 @@ function sprites() {
     else { const [b, hh, zz] = ESPR[e.t]; h = hh; z = zz; n = b + (ENEMY[e.t].shoot && e.t !== "m" ? (e.atk > 0 ? "-b" : "-a") : (e.awake && f ? "-b" : "-a")); }
     out.push({ x: e.x, y: e.y, im: ART[n + (e.hit > 3 && s.tick % 4 < 2 ? "!" : "")], h, z, alpha: e.hp <= 0 ? Math.max(0, e.die / 12) : undefined, e });
   }
-  for (const b of s.shots) out.push(b.kind === "disco" ? { x: b.x, y: b.y, im: ART.ball, h: 0.3, z: 0.3 } : b.kind === "mail" ? { x: b.x, y: b.y, im: ART["mail-a"], h: 0.2, z: 0.32 } : b.kind === "paper" ? { x: b.x, y: b.y, im: ART.paper, h: 0.2, z: 0.32 } : { x: b.x, y: b.y, im: SHOT[b.kind], h: 0.2, z: 0.32 });
+  for (const b of s.shots) out.push(b.kind === "disco" ? { x: b.x, y: b.y, im: ART.ball, h: 0.3, z: 0.3 } : b.kind === "mail" ? { x: b.x, y: b.y, im: ART["mail-a"], h: 0.2, z: 0.32 } : b.kind === "paper" ? { x: b.x, y: b.y, im: ART.paper, h: 0.2, z: 0.32 } : b.kind === "record" ? { x: b.x, y: b.y, im: SHOT[s.tick & 4 ? "record" : "record2"], h: 0.3, z: 0.3 } : { x: b.x, y: b.y, im: SHOT[b.kind], h: 0.2, z: 0.32 });
   for (const b of booms) out.push({ x: b.x, y: b.y, im: SHOT.flash, h: 0.6 + b.t * 0.25, z: 0, alpha: Math.max(0, 1 - b.t / 10) });
   if (s.friend) { const free = !s.boss || s.boss.hp <= 0; out.push({ x: s.friend.x, y: s.friend.y, im: s.level === 4 ? ART.dj : ART[`friend${s.level}-${free ? "cheer" : f ? "dance-a" : "dance-b"}`], h: 0.62, z: 0 }); }
   return out;

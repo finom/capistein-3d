@@ -1,5 +1,6 @@
 // Draws the game state: a raycaster on a 270x318 pixel view, sprites against the wall depth, pixel text.
 // Nothing here changes the game; sim.js owns the rules.
+import { EGGS } from "./levels.js";
 export const W = 270, FULL = 480, TS = 64; // W: the width of the column the menus and the status bar are drawn in
 // the 3D view: VW x VH. A phone has 270x318; a wide window has a wide view (setView)
 export let VH = 318, VW = W;
@@ -87,7 +88,7 @@ export function setTheme(L, n) {
   for (let y = 0; y < VH; y++) { const d = Math.abs(y - HC) / HC, k = 0.55 + 0.45 * Math.floor(d * 6) / 6; ROWS[y] = pack(y < HC ? ce : fl, k); }
 }
 // which picture a wall block carries: posters where the map says so, and about a third of the plain walls get office things
-export const EGGS = [[0, 17, "E"], [0, 13, "E"], [3, 13, "N"], [3, 13, "N"], [3, 13, "N"]]; // one wall face a level (the side of the block it hangs on), each beside a quiet corner
+export { EGGS };
 let EGG = null;
 function wallTex(ch, mx, my, face) {
   if (EGG && mx === EGG[0] && my === EGG[1] && face === EGG[2]) return TEX.egg;

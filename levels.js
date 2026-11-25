@@ -157,3 +157,6 @@ export const LEVELS = [
     ],
   },
 ];
+
+// The framed photo of the DJ: one wall face a level (the side of the block it hangs on), each beside a quiet corner.
+export const EGGS = [[0, 17, "E"], [0, 13, "E"], [3, 13, "N"], [3, 13, "N"], [3, 13, "N"]];
