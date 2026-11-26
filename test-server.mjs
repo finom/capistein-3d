@@ -6,6 +6,7 @@ import path from "node:path";
 import { newRun, step, TPS } from "./sim.js";
 import { botInput } from "./bot.mjs";
 
+delete process.env.REDIS_URL; delete process.env.KV_URL; for (const k of Object.keys(process.env)) if (k.startsWith("TG_")) delete process.env[k]; // the file store and no login, whatever the shell has
 process.env.DATA_DIR = fs.mkdtempSync(path.join(os.tmpdir(), "cap3d-"));
 const { server, check, store } = await import("./server.mjs");
 await new Promise((ok) => server.listen(0, "127.0.0.1", ok));

@@ -14,7 +14,7 @@ export const ART = {};
 export async function loadArt() {
   await Promise.all(NAMES.map((n) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { ART[n] = i; ok(); }; i.onerror = () => no(new Error("art/" + n)); i.src = `art/${n}.png`; })));
   for (const n of NAMES) { const im = ART[n], [c, x] = cv(im.width, im.height); x.drawImage(im, 0, 0); x.globalCompositeOperation = "source-in"; x.fillStyle = "#fff"; x.fillRect(0, 0, im.width, im.height); ART[n + "!"] = c; } // white, for a hit flash
-  await document.fonts.load("8px PS2P");
+  await Promise.all([document.fonts.load("8px PS2P"), document.fonts.load("8px PS2P", "Я").catch(() => {})]); // both files now: a word is drawn once and kept
 }
 
 // ---------- pixel text ----------

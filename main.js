@@ -39,6 +39,9 @@ autoFire = store.get("auto") !== false;
 let scr = "load", s = null, run = null, paused = false, touch = navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches, mapOn = false, muted = !!store.get("mute");
 let diff = [0, 1, 2].includes(store.get("diff")) ? store.get("diff") : 1; // 0 easy, 1 normal, 2 hard
 let name = store.get("name") || [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)];
+// The Telegram login (lib/tg.mjs): tg is what the server says about it, me is this browser's session.
+let tg = { on: false }, me = store.get("tg"), loginSays = ""; if (!me || typeof me.session !== "string" || !(me.until > Date.now() + 864e5)) me = null;
+const initData = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") || "", who = () => (tg.on ? (me ? me.name : "GUEST") : NAME_A[name[0]] + " " + NAME_B[name[1]]);
 let top = [], end = null, saved = store.get("run"), msg = null, parts = [], booms = [], seen = new Set(), prev = null, acc = 0, last = 0, frameN = 0, buttons = [], shake = 0, online = true;
 
 // ---------- sound ----------
@@ -79,7 +82,20 @@ function playMusic(party) {
 
 // ---------- the server ----------
 async function api(path, body) { const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined); if (!r.ok) throw new Error(String(r.status)); return r.json(); }
-async function loadTop() { try { top = (await api("api/top")).top; online = true; } catch { online = false; } }
+async function loadTop() { try { const r = await api("api/top"); top = r.top; tg = r.tg || { on: false }; online = true; } catch { online = false; } }
+const script = (src) => new Promise((ok) => { const el = document.createElement("script"); el.src = src; el.onload = () => ok(true); el.onerror = () => ok(false); document.head.append(el); });
+async function tgLogin(proof) { loginSays = "LOGGING IN..."; try { me = await api("api/login", proof); store.set("tg", me); loginSays = ""; } catch { loginSays = "LOGIN FAILED"; } }
+// Inside Telegram the login needs no tap. In a browser Telegram's own window asks, and it must be opened by the tap itself.
+async function tgStart() {
+  if (initData && await script("https://telegram.org/js/telegram-web-app.js")) { try { const w = window.Telegram.WebApp; w.ready(); w.expand(); if (w.disableVerticalSwipes) w.disableVerticalSwipes(); } catch { /* an old Telegram */ } }
+  if (!tg.on) return;
+  if (initData) await tgLogin({ initData }); else if (!me) script("https://oauth.telegram.org/js/telegram-login.js");
+}
+function askLogin() {
+  sfx("ui"); const L = window.Telegram && window.Telegram.Login; if (!L) { loginSays = "LOGIN IS NOT READY, TRY AGAIN"; return; }
+  try { L.auth({ client_id: Number(tg.botId) }, (r) => { if (r && r.id_token) tgLogin({ idToken: r.id_token }); else loginSays = r && r.error === "popup_closed" ? "" : "LOGIN FAILED"; }); } catch { loginSays = "LOGIN FAILED"; }
+}
+function logOut() { sfx("ui"); me = null; store.del("tg"); loginSays = ""; if (!window.Telegram || !window.Telegram.Login) script("https://oauth.telegram.org/js/telegram-login.js"); }
 
 // ---------- a run ----------
 function pushLog(v) { const l = run.log; if (l.length && l[l.length - 2] === v) l[l.length - 1]++; else l.push(v, 1); }
@@ -93,7 +109,7 @@ function continueRun() { audio(); const st = replay(saved.seed, saved.log, undef
 async function finish() {
   scr = s.mode === "won" ? "party" : "end"; partyT = 0; store.del("run"); end = { score: s.score, level: s.level + 1, won: s.mode === "won", state: "sending" }; if (s.mode === "won") playMusic(true);
   if (!run.id) { end.state = "offline"; return; }
-  try { const r = await api("api/submit", { id: run.id, seed: run.seed, ts: run.ts, sig: run.sig, log: run.log, name, diff: run.diff }); Object.assign(end, r, { state: "ok" }); loadTop(); } catch (e) { end.state = "refused"; end.why = e.message; }
+  try { const r = await api("api/submit", { id: run.id, seed: run.seed, ts: run.ts, sig: run.sig, log: run.log, name, diff: run.diff, session: tg.on && me ? me.session : undefined }); Object.assign(end, r, { state: "ok" }); loadTop(); } catch (e) { end.state = "refused"; end.why = e.message; }
 }
 function say(text, ticks = 75) { msg = { text, t: ticks }; if (window.__says) window.__says.push([s ? s.level + 1 : 0, text]); /* a test hook */ }
 // what a boss says during its fight (by kind): the next line every 5 seconds, when nothing else is on screen
@@ -127,7 +143,7 @@ document.addEventListener("visibilitychange", () => { if (document.hidden) { sta
 let lastDown = null, fingers = 0, sawTouch = false; const letGo = () => { stick = null; look = null; fireId = null; }; // no finger on the screen: nothing is held
 canvas.addEventListener("pointerdown", (e) => {
   e.preventDefault(); audio(); if (e.pointerType === "touch") touch = true; const p = pos(e), locked = document.pointerLockElement === canvas;
-  if (!locked) for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) { b.fn(); return; } } // the last one drawn is on top
+  if (!locked) for (let i = buttons.length - 1; i >= 0; i--) { const b = buttons[i]; if (p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h) { if (b.up) armed = true; else b.fn(); return; } } // the last one drawn is on top
   if (scr !== "play" || paused) return;
   // a mouse: the first click takes the pointer (Esc gives it back and pauses), then moving turns and the left button fires
   if (e.pointerType === "mouse") { if (!locked) { if (s.mode === "play" && canvas.requestPointerLock) canvas.requestPointerLock(); } else if (e.button === 0) mouseFire = true; return; }
@@ -140,7 +156,8 @@ canvas.addEventListener("pointerdown", (e) => {
   else { if (Math.hypot(p.x - 206, p.y - 430) < 44) fireId = e.pointerId; if (!look) look = { id: e.pointerId, x: p.x }; }
 });
 canvas.addEventListener("pointermove", (e) => { const p = pos(e); if (look && e.pointerId === look.id) { turnAcc += (p.x - look.x) * 7; look.x = p.x; } if (stick && e.pointerId === stick.id) { stick.x = p.x; stick.y = p.y; } });
-const up = (e) => { if (fsAsked) doFs(); if (e.pointerType === "mouse") mouseFire = false; if (look && e.pointerId === look.id) look = null; if (stick && e.pointerId === stick.id) stick = null; if (e.pointerId === fireId) fireId = null; };
+let armed = false; // a button that opens a window acts when the finger lifts: a phone lets a page open one only then
+const up = (e) => { if (armed) { armed = false; if (e.type === "pointerup") { const p = pos(e), b = buttons.findLast((b) => p.x >= b.x && p.x < b.x + b.w && p.y >= b.y && p.y < b.y + b.h); if (b && b.up) b.fn(); } } if (fsAsked) doFs(); if (e.pointerType === "mouse") mouseFire = false; if (look && e.pointerId === look.id) look = null; if (stick && e.pointerId === stick.id) stick = null; if (e.pointerId === fireId) fireId = null; };
 document.addEventListener("mousemove", (e) => { if (document.pointerLockElement === canvas && scr === "play" && !paused) turnAcc += e.movementX * 2.2; });
 document.addEventListener("pointerlockchange", () => { if (document.pointerLockElement !== canvas) { mouseFire = false; if (scr === "play" && s && s.mode === "play" && !bot) paused = true; } });
 // a drag on the page must stay in the game: without this an in-app browser (Telegram) takes a swipe as "close the window"
@@ -232,9 +249,9 @@ function sprites() {
   if (s.friend) { const free = !s.boss || s.boss.hp <= 0; out.push({ x: s.friend.x, y: s.friend.y, im: s.level === 4 ? ART.dj : ART[`friend${s.level}-${free ? "cheer" : f ? "dance-a" : "dance-b"}`], h: 0.62, z: 0 }); }
   return out;
 }
-const btn = (x, y, w, h, fn, main) => buttons.push({ x, y, w, h, fn, main });
+const btn = (x, y, w, h, fn, main, up) => buttons.push({ x, y, w, h, fn, main, up });
 function box(x, y, w, h, fill = "#1B1E4B", line = "#14091C") { g.fillStyle = line; g.fillRect(x, y, w, h); g.fillStyle = fill; g.fillRect(x + 1, y + 1, w - 2, h - 2); }
-function button(text, cx, y, w, fn, main, col = "#FFE14A") { box(cx - w / 2, y, w, 20, col, "#14091C"); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(cx - w / 2 + 1, y + 17, w - 2, 2); label(g, text, cx, y + 10, 8, "#14091C", { stroke: null }); btn(cx - w / 2, y, w, 20, fn, main); }
+function button(text, cx, y, w, fn, main, col = "#FFE14A", up = false) { box(cx - w / 2, y, w, 20, col, "#14091C"); g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect(cx - w / 2 + 1, y + 17, w - 2, 2); label(g, text, cx, y + 10, 8, "#14091C", { stroke: null }); btn(cx - w / 2, y, w, 20, fn, main, up); }
 function dim(a = 0.6) { g.fillStyle = `rgba(14,6,28,${a})`; g.fillRect(-OX, 0, CW, VH); }
 
 function drawGame(al) {
@@ -349,7 +366,11 @@ function drawTitle() {
   button(saved ? "NEW GAME" : "PLAY", CX, y, 150, startRun, !saved); y += 24;
   DIFF.forEach((d, i) => button(d.name, CX - 62 + i * 62, y, 58, () => { diff = i; store.set("diff", i); sfx("ui"); }, false, i === diff ? "#FFE14A" : "#8A90D8")); y += 24;
   label(g, ["MORE LIVES, HALF SCORE", "THE USUAL RULES", "2 LIVES, SCORE X1.5"][diff], CX, y + 4, 8, "#8A90D8", { stroke: null, maxW: 262 }); y += 14;
-  label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null }); button(NAME_A[name[0]] + " " + NAME_B[name[1]], CX, y + 12, 190, () => { name = [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)]; store.set("name", name); sfx("ui"); }, false, "#B9C0FF"); y += 44;
+  if (!tg.on) { label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null }); button(NAME_A[name[0]] + " " + NAME_B[name[1]], CX, y + 12, 190, () => { name = [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)]; store.set("name", name); sfx("ui"); }, false, "#B9C0FF"); }
+  else if (me) { label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null }); if (initData) label(g, me.name, CX, y + 22, 16, "#B9C0FF", { maxW: 262 }); else { label(g, me.name, CX - 44, y + 22, 8, "#B9C0FF", { maxW: 150 }); button("LOG OUT", CX + 76, y + 12, 72, logOut, false, "#8A90D8"); } }
+  else if (initData || loginSays === "LOGGING IN...") label(g, loginSays || "LOGGING IN...", CX, y + 16, 8, "#8A90D8", { stroke: null });
+  else { label(g, loginSays || "TO SAVE YOUR SCORE:", CX, y + 4, 8, loginSays ? "#FF8A8A" : "#8A90D8", { stroke: null, maxW: 262 }); button("LOG IN WITH TELEGRAM", CX, y + 12, 190, askLogin, false, "#35A7F5", true); }
+  y += 44;
   label(g, online ? "TOP PARTY ANIMALS" : "NO SERVER: SCORES ARE NOT SAVED", CX, y, 8, "#FF8A8A", { maxW: 262 }); y += 14;
   top.slice(0, 7).forEach((r, i) => { label(g, `${i + 1}. ${r.name}${[" E", "", " H"][r.diff ?? 1]}`, 16, y, 8, "#fff", { align: "left", stroke: null }); label(g, r.score, W - 16, y, 8, r.won ? "#FFE14A" : "#B9C0FF", { align: "right", stroke: null }); y += 12; });
   if (canFs) { label(g, isFs() ? "LEAVE FULL SCREEN" : "FULL SCREEN", 6, FULL - 10, 8, "#8A90D8", { align: "left", stroke: null }); btn(0, FULL - 22, 140, 22, toggleFs); }
@@ -361,9 +382,9 @@ function drawEnd() {
   for (let i = 0; i < 60; i++) { g.fillStyle = `hsl(${(i * 53) % 360},90%,60%)`; if (end.won) g.fillRect((i * 149) % CW - OX, (i * 41 + frameN * (1 + i % 3)) % FULL, 2, 3); }
   label(g, end.won ? "PARTY FOUND!" : "GAME OVER", CX, 46, end.won ? 16 : 24, end.won ? "#FFE14A" : "#FF3B3B", { maxW: 262 });
   g.drawImage(ART[end.won ? "hero-glad" : "hero-hurt"], CX - 32, 66, 64, 64);
-  label(g, NAME_A[name[0]] + " " + NAME_B[name[1]], CX, 146, 8, "#B9C0FF"); label(g, String(end.score), CX, 172, 32, "#fff", { maxW: 262 });
+  label(g, end.name || who(), CX, 146, 8, "#B9C0FF"); label(g, String(end.score), CX, 172, 32, "#fff", { maxW: 262 });
   label(g, end.won ? "ALL 5 LEVELS" : `REACHED LEVEL ${end.level} OF 5`, CX, 200, 8, "#FF8A8A");
-  const st = end.state; label(g, st === "sending" ? "CHECKING THE RUN..." : st === "ok" ? `PLACE ${end.rank} OF ${end.total}` : st === "offline" ? "NO SERVER: NOT SAVED" : "RUN NOT ACCEPTED", CX, 218, 8, st === "ok" ? "#35C46A" : "#8A90D8");
+  const st = end.state; label(g, st === "sending" ? "CHECKING THE RUN..." : st === "ok" ? (end.guest ? "GUESTS ARE NOT IN THE TOP" : `PLACE ${end.rank} OF ${end.total}`) : st === "offline" ? "NO SERVER: NOT SAVED" : "RUN NOT ACCEPTED", CX, 218, 8, st === "ok" ? "#35C46A" : "#8A90D8");
   let y = 234; if (st === "ok") { button(end.copied ? "LINK COPIED!" : "SHARE", CX, y, 150, share, true, "#35C46A"); y += 26; }
   button("PLAY AGAIN", CX, y, 150, startRun, st !== "ok"); y += 26; button("TITLE", CX, y, 150, () => { scr = "title"; loadTop(); }, false, "#B9C0FF"); y += 36;
   box(10, y, W - 20, 70, "#241C3A", "#FF4FA3"); label(g, "THE REAL PARTIES:", CX, y + 16, 8, "#FF4FA3"); label(g, "CAPYBARA PARTY", CX, y + 36, 16, "#FFE14A"); label(g, "CAPYSOCIAL.CLUB", CX, y + 56, 8, "#35C46A"); btn(10, y, W - 20, 70, () => window.open("https://capysocial.club/", "_blank", "noopener"));
@@ -390,5 +411,5 @@ function loop(t) {
 layout(); await loadArt(); makeShots();
 try { tracks = (await api("music/list.json")).tracks; } catch { tracks = []; }
 const q = new URLSearchParams(location.search); if (q.has("bot")) { try { const m = await import("./bot.mjs"); bot = { fn: m.botInput, mem: {} }; fast = Number(q.get("fast")) || 1; } catch { /* not a dev server */ } }
-await loadTop(); scr = "title"; window.__game = { get s() { return s; }, get msg() { return msg && msg.text; }, get scr() { return scr; }, get run() { return run; }, get end() { return end; }, hold(v) { held = v; }, runTo(f, max = 40000) { let n = 0; while (bot && scr === "play" && !f() && n++ < max) tick(); held = true; return n; }, party() { end = { score: 12345, level: 5, won: true, state: "offline" }; partyT = 0; scr = "party"; playMusic(true); } };
+await loadTop(); tgStart(); scr = "title"; window.__game = { get s() { return s; }, get msg() { return msg && msg.text; }, get scr() { return scr; }, get run() { return run; }, get end() { return end; }, hold(v) { held = v; }, runTo(f, max = 40000) { let n = 0; while (bot && scr === "play" && !f() && n++ < max) tick(); held = true; return n; }, party() { end = { score: 12345, level: 5, won: true, state: "offline" }; partyT = 0; scr = "party"; playMusic(true); } };
 requestAnimationFrame(loop);

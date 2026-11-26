@@ -5,7 +5,8 @@ import fs from "node:fs";
 import path from "node:path";
 import crypto from "node:crypto";
 import { fileURLToPath } from "node:url";
-import { ticket, submit, check as coreCheck, ranked, topOf, card, page } from "./lib/core.mjs";
+import { ticket, submit, check as coreCheck, ranked, placeOf, topOf, card, page } from "./lib/core.mjs";
+import { tgConf, publicConf, login } from "./lib/tg.mjs";
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const DATA = process.env.DATA_DIR || path.join(ROOT, "data");
@@ -21,13 +22,16 @@ const SECRET = fs.readFileSync(secretFile, "utf8").trim();
 const resultsFile = path.join(DATA, "results.json");
 const results = fs.existsSync(resultsFile) ? JSON.parse(fs.readFileSync(resultsFile, "utf8")) : {};
 const persist = () => { const tmp = resultsFile + ".tmp"; fs.writeFileSync(tmp, JSON.stringify(results)); fs.renameSync(tmp, resultsFile); };
-export const store = {
+const fileStore = {
   async claim(id) { if (results[id]) return false; results[id] = { id, pending: true }; return true; },
   async save(r) { results[r.id] = r; persist(); },
   async find(id) { const r = results[id]; return r && !r.pending ? r : null; },
   async all() { return Object.values(results).filter((r) => !r.pending); },
 };
-export const check = (body, now) => coreCheck(SECRET, body, now);
+// REDIS_URL set: the same store as the hosted version
+export const store = process.env.REDIS_URL ? (await import("./lib/redis-store.mjs")).store : fileStore;
+export const TG = tgConf(), SECRET_FOR_TESTS = SECRET;
+export const check = (body, now) => coreCheck(SECRET, body, now, TG.on);
 
 // ---------- http ----------
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8", ".mjs": "text/javascript; charset=utf-8", ".png": "image/png", ".woff2": "font/woff2", ".mp3": "audio/mpeg", ".json": "application/json", ".webmanifest": "application/manifest+json" };
@@ -53,13 +57,19 @@ export const server = http.createServer(async (req, res) => {
     if (req.method === "POST" && p === "/api/submit") {
       if (limited(req, 30)) return send(res, 429, { error: "slow down" });
       let body; try { body = await readBody(req); } catch { return send(res, 400, { error: "bad body" }); }
-      const r = await submit(SECRET, store, body); if (r.error) return send(res, 400, r);
+      const r = await submit(SECRET, store, body, Date.now(), TG.on); if (r.error) return send(res, 400, r);
+      return send(res, 200, r.ok);
+    }
+    if (req.method === "POST" && p === "/api/login") {
+      if (limited(req, 30)) return send(res, 429, { error: "slow down" });
+      let body; try { body = await readBody(req); } catch { return send(res, 400, { error: "bad body" }); }
+      const r = await login(SECRET, TG, body); if (r.error) return send(res, 400, r);
       return send(res, 200, r.ok);
     }
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method" });
-    if (p === "/api/top") return send(res, 200, { top: topOf(await store.all()) });
+    if (p === "/api/top") return send(res, 200, { top: topOf(await store.all()), tg: publicConf(TG) });
     let m;
-    if ((m = p.match(/^\/r\/([a-f0-9]{16})$/))) { const r = await store.find(m[1]); if (!r) return send(res, 404, "No such result", "text/plain"); const all = ranked(await store.all()), origin = `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`; return send(res, 200, page(r, origin.replace(/[^\w.:\/-]/g, ""), all.findIndex((x) => x.id === r.id) + 1, all.length), TYPES[".html"]); }
+    if ((m = p.match(/^\/r\/([a-f0-9]{16})$/))) { const r = await store.find(m[1]); if (!r) return send(res, 404, "No such result", "text/plain"); const at = placeOf(ranked(await store.all()), r), origin = `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`; return send(res, 200, page(r, origin.replace(/[^\w.:\/-]/g, ""), at.rank, at.total), TYPES[".html"]); }
     if ((m = p.match(/^\/og\/([a-f0-9]{16})\.png$/))) { const r = await store.find(m[1]); if (!r) return send(res, 404, { error: "not found" }); return send(res, 200, card(r), "image/png", { "Cache-Control": "public, max-age=86400" }); }
     if (p === "/music/list.json") { const tracks = fs.existsSync(MUSIC) ? fs.readdirSync(MUSIC).filter((f) => /^[\w.-]+\.mp3$/.test(f)).sort().map((f) => "music/" + f) : []; return send(res, 200, { tracks }); }
     if ((m = p.match(/^\/music\/([\w.-]+\.mp3)$/))) return file(res, MUSIC, m[1], true);

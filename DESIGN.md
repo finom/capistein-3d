@@ -85,3 +85,18 @@ Where it is hosted and its address; the final words; the music (other people's s
 ## Boss lines (2026-11-24)
 
 A boss says a line every 5 seconds of its fight, in order, when no other message is on screen (`BOSS_SAYS` in `main.js`, by boss kind). The wording is Claude's draft, the user said "yes" to the list. Claude Code starts with "YOU ARE ABSOLUTELY RIGHT!" and still says "SUBAGENTS!" when it calls help.
+
+## Telegram login and Redis (2026-11-26, the user's go; not deployed until his word)
+
+Real names in the top list in place of the two random words. The game is a second Mini App of the friend's bot (a tile in his app opens `t.me/CapybaraSocial_bot/capistein`) and stays on its own domain; this server never holds the bot's token or the login's client secret.
+
+- Two proofs, both checked with Telegram's public keys and the bot's number (`lib/tg.mjs`): inside Telegram the Mini App's `initData` (its `signature`, Ed25519, "Validating data for Third-Party Use"); in a browser the `id_token` of "Log In With Telegram" (RS256 or ES256, keys from `oauth.telegram.org/.well-known/jwks.json`, `iss`, `aud` = the bot's number, `exp`). After either, `POST /api/login` gives our own session (who, until when, HMAC with the ticket secret, 30 days), kept in `localStorage` (`cap3d.tg`); a run is sent with it.
+- Settings: `TG_BOT_ID` (digits; turns the login on), `TG_APP_LINK`, `REDIS_URL`. Hosted, the login is on only with both `TG_BOT_ID` and `REDIS_URL`; without them everything is as before (two-word names, Blob). `TG_PUBLIC_KEY` and `TG_JWKS` are for tests only.
+- Names: the Telegram first name (letters, digits, space, `.`, `_`, `-`; capitals; 14 at most; else the username; else PLAYER). The share card's font has A-Z only, so Cyrillic is written in Latin letters there.
+- With the login on: a run without a session is a guest's (saved, shown as GUEST, has its share page, not in the top list); a wrong or old session also makes a guest, not a lost run. The top list has one result per Telegram player, the best. Old two-word results stay.
+- Title: in Telegram "YOU ARE: name" with no tap; in a browser "LOG IN WITH TELEGRAM" (acts when the finger lifts: a phone lets a page open a window only then), then the name and LOG OUT. Inside Telegram the page also calls `expand()` and `disableVerticalSwipes()`.
+- Store: `lib/redis-store.mjs` (`cap3d:res:<id>` JSON, `cap3d:ids`, `cap3d:used:<id>` for 7 days); `lib/store.mjs` picks Redis when `REDIS_URL` is set, else Blob. Old results: `node --env-file=.env.local scripts/blob-to-redis.mjs` (dry run), `--write` copies.
+- Tests: `test-tg.mjs` (keys made in the test play Telegram: 2 honest proofs, 20 forged ones, sessions, names, the list, the whole way through the local server; the Redis part runs only against a Redis on this machine, it deletes every `cap3d:` key).
+- On-screen words that are Claude's: "TO SAVE YOUR SCORE:", "LOG IN WITH TELEGRAM", "LOG OUT", "LOGGING IN...", "LOGIN FAILED", "GUEST", "GUESTS ARE NOT IN THE TOP".
+- Not checked with the real Telegram: nothing was. Open: BotFather's `/newapp` questions, that a direct-link app gets `initData`, the login window on the real domain.
+- For the owner: `for-owner/` (BotFather steps, a prompt for his Claude Code, pictures), zipped as `capistein-for-owner.zip`.
