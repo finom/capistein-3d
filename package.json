@@ -10,7 +10,6 @@
     "test": "node test.mjs && node test-server.mjs && node test-tg.mjs"
   },
   "dependencies": {
-    "@vercel/blob": "^2.0.0",
     "redis": "^6.3.1"
   },
   "overrides": {
