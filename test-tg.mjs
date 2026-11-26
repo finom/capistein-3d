@@ -72,11 +72,11 @@ assert.equal(cardName("Щука Ёж"), "SCHUKA EZH"); assert.equal(cardName("م
 
 // the list: no guests, one best result per Telegram player, old two-word names stay
 const R = (id, score, x = {}) => ({ id: id.padEnd(16, "0"), name: [3, 7], score, level: 2, won: false, diff: 1, secs: 60, at: now + score, ...x });
-const all = [R("a", 500, { tg: { id: 1, name: "АННА" } }), R("b", 900, { tg: { id: 1, name: "АННА" } }), R("c", 700, { guest: true }), R("d", 600), R("e", 100, { tg: { id: 2, name: "JOHN" } })];
+const all = [R("a", 500, { tg: { id: 1, name: "АННА" } }), R("b", 900, { tg: { id: 1, name: "АННА" } }), R("d", 600), R("e", 100, { tg: { id: 2, name: "JOHN" } })];
 assert.deepEqual(ranked(all).map((r) => r.id[0]), ["b", "d", "e"]);
 assert.deepEqual(topOf(all).map((r) => r.name), ["АННА", "LAZY DJ", "JOHN"]);
-assert.deepEqual(placeOf(ranked(all), all[1]), { rank: 1, total: 3 }); assert.deepEqual(placeOf(ranked(all), all[2]), { rank: 2, total: 4 }, "a guest sees where it would stand"); assert.deepEqual(placeOf(ranked(all), all[0]), { rank: 3, total: 4 }, "a not-best run too");
-assert.equal(shown(all[2]), "GUEST"); assert.ok(page(all[0], "https://x", 1, 3).includes("АННА")); assert.ok(!page(R("z", 1, { tg: { id: 3, name: "<B>" } }), "https://x", 1, 1).includes("<B>")); assert.equal(card(all[0]).readUInt32BE(16), 1200);
+assert.deepEqual(placeOf(ranked(all), all[1]), { rank: 1, total: 3 }); assert.deepEqual(placeOf(ranked(all), all[0]), { rank: 3, total: 4 }, "a not-best run sees where it would stand");
+assert.ok(page(all[0], "https://x", 1, 3).includes("АННА")); assert.ok(!page(R("z", 1, { tg: { id: 3, name: "<B>" } }), "https://x", 1, 1).includes("<B>")); assert.equal(card(all[0]).readUInt32BE(16), 1200);
 
 let redisNote = "Redis store not tested (no local REDIS_URL)";
 // only ever a Redis on this machine: this part deletes every cap3d key
@@ -106,12 +106,12 @@ if (testRedis) {
   assert.equal((await post("/api/login", { initData: fresh(anna).replace("111222333", "9") })).status, 400);
   assert.equal((await post("/api/login", { idToken: idToken({ ...claims, iat: Date.now() / 1000, exp: Date.now() / 1000 + 600 }) })).body.name, "JOHN");
   const play = async (extra) => { let t, run; for (let i = 0; i < 6; i++) { t = (await post("/api/start", {})).body; const s = newRun(t.seed), mem = {}, log = []; while (s.mode !== "won" && s.mode !== "over" && s.tick < TPS * 60 * 40) { const v = botInput(s, mem); if (log.length && log[log.length - 2] === v) log[log.length - 1]++; else log.push(v, 1); step(s, v); } run = { s, log }; if (s.mode === "won") break; } return submit(sec, store, { ...t, log: run.log, name: [3, 7], ...extra }, t.ts + (run.s.tick / TPS + 60) * 1000, true); };
-  const a = await play({ session: li.body.session }); assert.equal(a.ok.name, "АННА"); assert.equal(a.ok.guest, false); assert.equal(a.ok.rank, 1);
-  const g = await play({}); assert.equal(g.ok.name, "GUEST"); assert.equal(g.ok.guest, true);
-  const f = await play({ session: li.body.session.slice(0, -2) + "xx" }); assert.equal(f.ok.guest, true, "a broken session plays as a guest");
+  const a = await play({ session: li.body.session }); assert.equal(a.ok.name, "АННА"); assert.equal(a.ok.rank, 1);
+  assert.equal((await play({})).error, "log in first", "no session, no result");
+  assert.equal((await play({ session: li.body.session.slice(0, -2) + "xx" })).error, "log in first", "a broken session too");
   const top = (await (await fetch(base + "/api/top")).json()).top; assert.deepEqual(top.map((r) => r.name), ["АННА"]);
-  const html = await (await fetch(base + "/" + g.ok.url)).text(); assert.ok(html.includes("GUEST") && /PLACE \d OF 2/.test(html));
+  const html = await (await fetch(base + "/" + a.ok.url)).text(); assert.ok(html.includes("АННА") && html.includes("PLACE 1 OF 1"));
   assert.equal((await fetch(base + "/fonts/ps2p-cyrillic.woff2")).status, 200);
   server.close(); server.closeAllConnections();
 }
-console.log(`telegram ok: 2 honest proofs accepted, 20 forged ones refused, sessions, names, one best score per player. ${redisNote}`);
+console.log(`telegram ok: 2 honest proofs accepted, 20 forged ones refused, sessions, names, one best score per player, no run without a login. ${redisNote}`);

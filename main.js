@@ -41,7 +41,7 @@ let diff = [0, 1, 2].includes(store.get("diff")) ? store.get("diff") : 1; // 0 e
 let name = store.get("name") || [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)];
 // The Telegram login (lib/tg.mjs): tg is what the server says about it, me is this browser's session.
 let tg = { on: false }, me = store.get("tg"), loginSays = ""; if (!me || typeof me.session !== "string" || !(me.until > Date.now() + 864e5)) me = null;
-const initData = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") || "", who = () => (tg.on ? (me ? me.name : "GUEST") : NAME_A[name[0]] + " " + NAME_B[name[1]]);
+const initData = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") || "", who = () => (tg.on ? (me ? me.name : "") : NAME_A[name[0]] + " " + NAME_B[name[1]]);
 let top = [], end = null, saved = store.get("run"), msg = null, parts = [], booms = [], seen = new Set(), prev = null, acc = 0, last = 0, frameN = 0, buttons = [], shake = 0, online = true;
 
 // ---------- sound ----------
@@ -101,6 +101,7 @@ function logOut() { sfx("ui"); me = null; store.del("tg"); loginSays = ""; if (!
 function pushLog(v) { const l = run.log; if (l.length && l[l.length - 2] === v) l[l.length - 1]++; else l.push(v, 1); }
 function enter(state) { roofSet = false; partyParts = []; s = state; prev = { x: s.p.x, y: s.p.y, a: s.p.a }; seen = new Set(); parts = []; booms = []; setTheme(LEVELS[s.level], s.level); s.shownLevel = s.level; scr = "play"; paused = false; acc = 0; lastSongLevel = s.level; partyQ = []; if (!(s.bossOn && bossMusic())) playMusic(); }
 async function startRun() {
+  if (tg.on && !me) { scr = "title"; return; }
   audio(); sfx("ui"); let t;
   try { t = await api("api/start", {}); online = true; } catch { online = false; t = { id: null, seed: (Math.random() * 2 ** 31) | 0, ts: Date.now(), sig: null }; }
   run = { ...t, diff, log: [] }; store.del("run"); saved = null; if (bot) bot.mem = {}; enter(newRun(run.seed, diff)); say("FIND THE KEY CARD, BEAT THE BOSS", 150);
@@ -362,14 +363,14 @@ function drawTitle() {
   label(g, "CAPISTEIN", CX, 54, 24, "#FFE14A", { stroke: "#FF4FA3" }); label(g, "3D", CX, 88, 32, "#FF4FA3", { stroke: "#fff" });
   g.drawImage(ART["hero-normal"], CX - 32, 112, 64, 64);
   label(g, "5 LEVELS. 5 BOSSES. 1 PARTY.", CX, 192, 8, "#fff", { maxW: 262 });
-  let y = 206; if (saved) { button("CONTINUE", CX, y, 150, continueRun, true, "#35C46A"); y += 26; }
-  button(saved ? "NEW GAME" : "PLAY", CX, y, 150, startRun, !saved); y += 24;
+  let y = 206; const locked = tg.on && !me; // with the login on nobody plays before logging in
+  if (locked) { if (initData && loginSays !== "LOGIN FAILED") label(g, "LOGGING IN...", CX, y + 10, 8, "#8A90D8", { stroke: null }); else if (initData) button("LOGIN FAILED: TRY AGAIN", CX, y, 206, () => tgLogin({ initData }), true, "#FF8A8A"); else button("LOG IN WITH TELEGRAM", CX, y, 190, askLogin, true, "#35A7F5", true); y += 24; }
+  else { if (saved) { button("CONTINUE", CX, y, 150, continueRun, true, "#35C46A"); y += 26; } button(saved ? "NEW GAME" : "PLAY", CX, y, 150, startRun, !saved); y += 24; }
   DIFF.forEach((d, i) => button(d.name, CX - 62 + i * 62, y, 58, () => { diff = i; store.set("diff", i); sfx("ui"); }, false, i === diff ? "#FFE14A" : "#8A90D8")); y += 24;
   label(g, ["MORE LIVES, HALF SCORE", "THE USUAL RULES", "2 LIVES, SCORE X1.5"][diff], CX, y + 4, 8, "#8A90D8", { stroke: null, maxW: 262 }); y += 14;
   if (!tg.on) { label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null }); button(NAME_A[name[0]] + " " + NAME_B[name[1]], CX, y + 12, 190, () => { name = [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)]; store.set("name", name); sfx("ui"); }, false, "#B9C0FF"); }
   else if (me) { label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null }); if (initData) label(g, me.name, CX, y + 22, 16, "#B9C0FF", { maxW: 262 }); else { label(g, me.name, CX - 44, y + 22, 8, "#B9C0FF", { maxW: 150 }); button("LOG OUT", CX + 76, y + 12, 72, logOut, false, "#8A90D8"); } }
-  else if (initData || loginSays === "LOGGING IN...") label(g, loginSays || "LOGGING IN...", CX, y + 16, 8, "#8A90D8", { stroke: null });
-  else { label(g, loginSays || "TO SAVE YOUR SCORE:", CX, y + 4, 8, loginSays ? "#FF8A8A" : "#8A90D8", { stroke: null, maxW: 262 }); button("LOG IN WITH TELEGRAM", CX, y + 12, 190, askLogin, false, "#35A7F5", true); }
+  else label(g, initData ? "" : loginSays || "LOG IN TO PLAY", CX, y + 16, 8, loginSays && loginSays !== "LOGGING IN..." ? "#FF8A8A" : "#8A90D8", { stroke: null, maxW: 262 });
   y += 44;
   label(g, online ? "TOP PARTY ANIMALS" : "NO SERVER: SCORES ARE NOT SAVED", CX, y, 8, "#FF8A8A", { maxW: 262 }); y += 14;
   top.slice(0, 7).forEach((r, i) => { label(g, `${i + 1}. ${r.name}${[" E", "", " H"][r.diff ?? 1]}`, 16, y, 8, "#fff", { align: "left", stroke: null }); label(g, r.score, W - 16, y, 8, r.won ? "#FFE14A" : "#B9C0FF", { align: "right", stroke: null }); y += 12; });
@@ -384,7 +385,7 @@ function drawEnd() {
   g.drawImage(ART[end.won ? "hero-glad" : "hero-hurt"], CX - 32, 66, 64, 64);
   label(g, end.name || who(), CX, 146, 8, "#B9C0FF"); label(g, String(end.score), CX, 172, 32, "#fff", { maxW: 262 });
   label(g, end.won ? "ALL 5 LEVELS" : `REACHED LEVEL ${end.level} OF 5`, CX, 200, 8, "#FF8A8A");
-  const st = end.state; label(g, st === "sending" ? "CHECKING THE RUN..." : st === "ok" ? (end.guest ? "GUESTS ARE NOT IN THE TOP" : `PLACE ${end.rank} OF ${end.total}`) : st === "offline" ? "NO SERVER: NOT SAVED" : "RUN NOT ACCEPTED", CX, 218, 8, st === "ok" ? "#35C46A" : "#8A90D8");
+  const st = end.state; label(g, st === "sending" ? "CHECKING THE RUN..." : st === "ok" ? `PLACE ${end.rank} OF ${end.total}` : st === "offline" ? "NO SERVER: NOT SAVED" : "RUN NOT ACCEPTED", CX, 218, 8, st === "ok" ? "#35C46A" : "#8A90D8");
   let y = 234; if (st === "ok") { button(end.copied ? "LINK COPIED!" : "SHARE", CX, y, 150, share, true, "#35C46A"); y += 26; }
   button("PLAY AGAIN", CX, y, 150, startRun, st !== "ok"); y += 26; button("TITLE", CX, y, 150, () => { scr = "title"; loadTop(); }, false, "#B9C0FF"); y += 36;
   box(10, y, W - 20, 70, "#241C3A", "#FF4FA3"); label(g, "THE REAL PARTIES:", CX, y + 16, 8, "#FF4FA3"); label(g, "CAPYBARA PARTY", CX, y + 36, 16, "#FFE14A"); label(g, "CAPYSOCIAL.CLUB", CX, y + 56, 8, "#35C46A"); btn(10, y, W - 20, 70, () => window.open("https://capysocial.club/", "_blank", "noopener"));
