@@ -9,3 +9,6 @@ art/*-raw.png
 art/*-cut.png
 art/*-split.png
 art/*.py
+docs
+README.md
+LICENSE

@@ -99,4 +99,3 @@ Real names in the top list in place of the two random words. The game is a secon
 - Tests: `test-tg.mjs` (keys made in the test play Telegram: 2 honest proofs, 20 forged ones, sessions, names, the list, the whole way through the local server; the Redis part runs only against a Redis on this machine, it deletes every `cap3d:` key).
 - On-screen words that are Claude's: "LOG IN WITH TELEGRAM", "LOG IN TO PLAY", "LOG OUT", "LOGGING IN...", "LOGIN FAILED: TRY AGAIN".
 - Not checked with the real Telegram: nothing was. Open: BotFather's `/newapp` questions, that a direct-link app gets `initData`, the login window on the real domain.
-- For the owner: `for-owner/` (BotFather steps, a prompt for his Claude Code, pictures), zipped as `capistein-for-owner.zip`.
