@@ -12,3 +12,6 @@ art/*.py
 docs
 README.md
 LICENSE
+Dockerfile
+.dockerignore
+docker-compose.yml

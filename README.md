@@ -10,7 +10,7 @@ A 90s-style first-person maze shooter that runs in the browser, on a phone or a 
 
 A fan game for the capybara community: the people around [Capybara Social](https://capysocial.club) and its parties. It is a hobby project made by a member, not a product of the club.
 
-It is a prototype. The balance was tuned by a test bot, not by people.
+It is a prototype.
 
 > [!WARNING]
 > The music in `music/` is protected by copyright: the tracks are versions of other people's songs and are not covered by this repository's license. Until the music is replaced, the project is non-commercial only.
@@ -60,7 +60,15 @@ cd capistein-3d
 node server.mjs
 ```
 
-Open http://127.0.0.1:4820. Scores go to a JSON file in `data/`.
+Open http://127.0.0.1:4820. Run this way, the server keeps scores in a JSON file in `data/`, so nothing else has to be installed.
+
+With Docker, the game runs with Redis, as the hosted version does:
+
+```bash
+docker compose up --build
+```
+
+Same address. Scores stay in a Docker volume between runs.
 
 Tests (a bot plays every level, runs are replayed, forged scores and logins are refused):
 
@@ -74,10 +82,11 @@ Settings of the local server, all optional:
 | Variable | What it does |
 |---|---|
 | `PORT` | port, 4820 by default |
-| `DATA_DIR` | where scores and the server secret are kept, `data/` by default |
+| `HOST` | address to listen on, 127.0.0.1 by default |
+| `DATA_DIR` | folder for the server secret that signs tickets, and for the scores file when there is no Redis; `data/` by default |
 | `MUSIC_DIR` | folder with the songs, `music/` by default |
 | `DEV=1` | also serves the test bot: open `/?bot&fast=4` and it plays by itself |
-| `REDIS_URL` | keep scores in Redis, not in a file |
+| `REDIS_URL` | keep scores in Redis, not in a file (set by `docker-compose.yml`) |
 | `TG_BOT_ID`, `TG_APP_LINK` | turn the Telegram login on (see below) |
 
 ## How it is built

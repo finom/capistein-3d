@@ -1,0 +1,29 @@
+# The game with Redis, as the hosted version runs it: docker compose up --build
+# Then open http://127.0.0.1:4820 (another port: PORT=5000 docker compose up --build)
+services:
+  game:
+    build: .
+    environment:
+      REDIS_URL: redis://redis:6379
+    ports:
+      - "127.0.0.1:${PORT:-4820}:4820"
+    volumes:
+      - game-data:/data # the server secret that signs tickets
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis-data:/data # the scores
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 2s
+      retries: 15
+
+volumes:
+  game-data:
+  redis-data:
