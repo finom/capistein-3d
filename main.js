@@ -39,9 +39,11 @@ autoFire = store.get("auto") !== false;
 let scr = "load", s = null, run = null, paused = false, touch = navigator.maxTouchPoints > 0 && matchMedia("(pointer: coarse)").matches, mapOn = false, muted = !!store.get("mute");
 let diff = [0, 1, 2].includes(store.get("diff")) ? store.get("diff") : 1; // 0 easy, 1 normal, 2 hard
 let name = store.get("name") || [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)];
-// The Telegram login (lib/tg.mjs): tg is what the server says about it, me is this browser's session.
-let tg = { on: false }, me = store.get("tg"), loginSays = ""; if (!me || typeof me.session !== "string" || !(me.until > Date.now() + 864e5)) me = null;
-const initData = new URLSearchParams(location.hash.slice(1)).get("tgWebAppData") || "", who = () => (tg.on ? (me ? me.name : "") : NAME_A[name[0]] + " " + NAME_B[name[1]]);
+// The Telegram login (lib/tg.mjs): tg is what the server says about it, me is the session of a player who came from the Telegram app.
+// The page that opens the game there adds #tgWebAppData=<its initData>; Telegram itself also adds tgWebAppVersion. Anyone else is a guest.
+const hash = new URLSearchParams(location.hash.slice(1)), initData = hash.get("tgWebAppData") || "";
+let tg = { on: false }, me = initData ? store.get("tg") : null, loginSays = ""; if (!me || typeof me.session !== "string" || !(me.until > Date.now() + 864e5)) me = null;
+const inTg = () => tg.on && !!initData, who = () => (inTg() && me ? me.name : NAME_A[name[0]] + " " + NAME_B[name[1]]);
 let top = [], end = null, saved = store.get("run"), msg = null, parts = [], booms = [], seen = new Set(), prev = null, acc = 0, last = 0, frameN = 0, buttons = [], shake = 0, online = true;
 
 // ---------- sound ----------
@@ -82,26 +84,19 @@ function playMusic(party) {
 
 // ---------- the server ----------
 async function api(path, body) { const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined); if (!r.ok) throw new Error(String(r.status)); return r.json(); }
-async function loadTop() { try { const r = await api("api/top"); top = r.top; tg = r.tg || { on: false }; online = true; } catch { online = false; } }
+async function loadTop() { try { const r = await api("api/top"); tg = r.tg || { on: false }; top = (inTg() && r.topTg) || r.top; online = true; } catch { online = false; } }
 const script = (src) => new Promise((ok) => { const el = document.createElement("script"); el.src = src; el.onload = () => ok(true); el.onerror = () => ok(false); document.head.append(el); });
-async function tgLogin(proof) { loginSays = "LOGGING IN..."; try { me = await api("api/login", proof); store.set("tg", me); loginSays = ""; } catch { loginSays = "LOGIN FAILED"; } }
-// Inside Telegram the login needs no tap. In a browser Telegram's own window asks, and it must be opened by the tap itself.
+async function tgLogin(proof) { loginSays = "LOGGING IN..."; try { me = await api("api/login", proof); store.set("tg", me); loginSays = ""; } catch { me = null; store.del("tg"); loginSays = "LOGIN FAILED"; } } // a refused proof also ends an older session kept here
+// From the Telegram app the login needs no tap. A browser has no login: a guest plays under two random words.
 async function tgStart() {
-  if (initData && await script("https://telegram.org/js/telegram-web-app.js")) { try { const w = window.Telegram.WebApp; w.ready(); w.expand(); if (w.disableVerticalSwipes) w.disableVerticalSwipes(); } catch { /* an old Telegram */ } }
-  if (!tg.on) return;
-  if (initData) await tgLogin({ initData }); else if (!me) script("https://oauth.telegram.org/js/telegram-login.js");
+  if (hash.get("tgWebAppVersion") && await script("https://telegram.org/js/telegram-web-app.js")) { try { const w = window.Telegram.WebApp; w.ready(); w.expand(); if (w.disableVerticalSwipes) w.disableVerticalSwipes(); } catch { /* an old Telegram */ } }
+  if (inTg()) { await tgLogin({ initData }); loadTop(); }
 }
-function askLogin() {
-  sfx("ui"); const L = window.Telegram && window.Telegram.Login; if (!L) { loginSays = "LOGIN IS NOT READY, TRY AGAIN"; return; }
-  try { L.auth({ client_id: Number(tg.botId) }, (r) => { if (r && r.id_token) tgLogin({ idToken: r.id_token }); else loginSays = r && r.error === "popup_closed" ? "" : "LOGIN FAILED"; }); } catch { loginSays = "LOGIN FAILED"; }
-}
-function logOut() { sfx("ui"); me = null; store.del("tg"); loginSays = ""; if (!window.Telegram || !window.Telegram.Login) script("https://oauth.telegram.org/js/telegram-login.js"); }
 
 // ---------- a run ----------
 function pushLog(v) { const l = run.log; if (l.length && l[l.length - 2] === v) l[l.length - 1]++; else l.push(v, 1); }
 function enter(state) { roofSet = false; partyParts = []; s = state; prev = { x: s.p.x, y: s.p.y, a: s.p.a }; seen = new Set(); parts = []; booms = []; setTheme(LEVELS[s.level], s.level); s.shownLevel = s.level; scr = "play"; paused = false; acc = 0; lastSongLevel = s.level; partyQ = []; if (!(s.bossOn && bossMusic())) playMusic(); }
 async function startRun() {
-  if (tg.on && !me) { scr = "title"; return; }
   audio(); sfx("ui"); let t;
   try { t = await api("api/start", {}); online = true; } catch { online = false; t = { id: null, seed: (Math.random() * 2 ** 31) | 0, ts: Date.now(), sig: null }; }
   run = { ...t, diff, log: [] }; store.del("run"); saved = null; if (bot) bot.mem = {}; enter(newRun(run.seed, diff)); say("FIND THE KEY CARD, BEAT THE BOSS", 150);
@@ -110,7 +105,7 @@ function continueRun() { audio(); const st = replay(saved.seed, saved.log, undef
 async function finish() {
   scr = s.mode === "won" ? "party" : "end"; partyT = 0; store.del("run"); end = { score: s.score, level: s.level + 1, won: s.mode === "won", state: "sending" }; if (s.mode === "won") playMusic(true);
   if (!run.id) { end.state = "offline"; return; }
-  try { const r = await api("api/submit", { id: run.id, seed: run.seed, ts: run.ts, sig: run.sig, log: run.log, name, diff: run.diff, session: tg.on && me ? me.session : undefined }); Object.assign(end, r, { state: "ok" }); loadTop(); } catch (e) { end.state = "refused"; end.why = e.message; }
+  try { const r = await api("api/submit", { id: run.id, seed: run.seed, ts: run.ts, sig: run.sig, log: run.log, name, diff: run.diff, session: inTg() && me ? me.session : undefined }); Object.assign(end, r, { state: "ok" }); loadTop(); } catch (e) { end.state = "refused"; end.why = e.message; }
 }
 function say(text, ticks = 75) { msg = { text, t: ticks }; if (window.__says) window.__says.push([s ? s.level + 1 : 0, text]); /* a test hook */ }
 // what a boss says during its fight (by kind): the next line every 5 seconds, when nothing else is on screen
@@ -363,14 +358,14 @@ function drawTitle() {
   label(g, "CAPISTEIN", CX, 54, 24, "#FFE14A", { stroke: "#FF4FA3" }); label(g, "3D", CX, 88, 32, "#FF4FA3", { stroke: "#fff" });
   g.drawImage(ART["hero-normal"], CX - 32, 112, 64, 64);
   label(g, "5 LEVELS. 5 BOSSES. 1 PARTY.", CX, 192, 8, "#fff", { maxW: 262 });
-  let y = 206; const locked = tg.on && !me; // with the login on nobody plays before logging in
-  if (locked) { if (initData && loginSays !== "LOGIN FAILED") label(g, "LOGGING IN...", CX, y + 10, 8, "#8A90D8", { stroke: null }); else if (initData) button("LOGIN FAILED: TRY AGAIN", CX, y, 206, () => tgLogin({ initData }), true, "#FF8A8A"); else button("LOG IN WITH TELEGRAM", CX, y, 190, askLogin, true, "#35A7F5", true); y += 24; }
-  else { if (saved) { button("CONTINUE", CX, y, 150, continueRun, true, "#35C46A"); y += 26; } button(saved ? "NEW GAME" : "PLAY", CX, y, 150, startRun, !saved); y += 24; }
+  let y = 206;
+  if (inTg() && !me) { if (loginSays === "LOGIN FAILED") button("LOGIN FAILED: TRY AGAIN", CX, y, 206, () => tgLogin({ initData }).then(loadTop), false, "#FF8A8A"); else label(g, "LOGGING IN...", CX, y + 10, 8, "#8A90D8", { stroke: null }); y += 24; }
+  if (saved) { button("CONTINUE", CX, y, 150, continueRun, true, "#35C46A"); y += 26; } button(saved ? "NEW GAME" : "PLAY", CX, y, 150, startRun, !saved); y += 24;
   DIFF.forEach((d, i) => button(d.name, CX - 62 + i * 62, y, 58, () => { diff = i; store.set("diff", i); sfx("ui"); }, false, i === diff ? "#FFE14A" : "#8A90D8")); y += 24;
   label(g, ["MORE LIVES, HALF SCORE", "THE USUAL RULES", "2 LIVES, SCORE X1.5"][diff], CX, y + 4, 8, "#8A90D8", { stroke: null, maxW: 262 }); y += 14;
-  if (!tg.on) { label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null }); button(NAME_A[name[0]] + " " + NAME_B[name[1]], CX, y + 12, 190, () => { name = [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)]; store.set("name", name); sfx("ui"); }, false, "#B9C0FF"); }
-  else if (me) { label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null }); if (initData) label(g, me.name, CX, y + 22, 16, "#B9C0FF", { maxW: 262 }); else { label(g, me.name, CX - 44, y + 22, 8, "#B9C0FF", { maxW: 150 }); button("LOG OUT", CX + 76, y + 12, 72, logOut, false, "#8A90D8"); } }
-  else label(g, initData ? "" : loginSays || "LOG IN TO PLAY", CX, y + 16, 8, loginSays && loginSays !== "LOGGING IN..." ? "#FF8A8A" : "#8A90D8", { stroke: null, maxW: 262 });
+  label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null });
+  if (inTg() && me) label(g, me.name, CX, y + 22, 16, "#B9C0FF", { maxW: 262 });
+  else button(NAME_A[name[0]] + " " + NAME_B[name[1]], CX, y + 12, 190, () => { name = [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)]; store.set("name", name); sfx("ui"); }, false, "#B9C0FF");
   y += 44;
   label(g, online ? "TOP PARTY ANIMALS" : "NO SERVER: SCORES ARE NOT SAVED", CX, y, 8, "#FF8A8A", { maxW: 262 }); y += 14;
   top.slice(0, 7).forEach((r, i) => { label(g, `${i + 1}. ${r.name}${[" E", "", " H"][r.diff ?? 1]}`, 16, y, 8, "#fff", { align: "left", stroke: null }); label(g, r.score, W - 16, y, 8, r.won ? "#FFE14A" : "#B9C0FF", { align: "right", stroke: null }); y += 12; });

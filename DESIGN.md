@@ -99,3 +99,17 @@ Real names in the top list in place of the two random words. The game is a secon
 - Tests: `test-tg.mjs` (keys made in the test play Telegram: 2 honest proofs, 20 forged ones, sessions, names, the list, the whole way through the local server; the Redis part runs only against a Redis on this machine, it deletes every `cap3d:` key).
 - On-screen words that are Claude's: "LOG IN WITH TELEGRAM", "LOG IN TO PLAY", "LOG OUT", "LOGGING IN...", "LOGIN FAILED: TRY AGAIN".
 - Not checked with the real Telegram: nothing was. Open: BotFather's `/newapp` questions, that a direct-link app gets `initData`, the login window on the real domain.
+
+## Two lists, guests in a browser (2026-12-02, the user's go)
+
+This replaces "nobody plays without the login" and the browser login above.
+
+- The owner did not make a second Mini App: his app (`capysocial.club/capistein`) shows the game in a frame. Telegram gives the player's data to his page only, so his page adds it to the frame's address: `#tgWebAppData=` + its `initData`. The game already read that.
+- From the app with a good proof: logged in with no tap, "YOU ARE: name", the run is sent with the session, the title shows the Telegram list (`topTg`). A refused proof: "LOGIN FAILED: TRY AGAIN" above PLAY, an older session kept in the browser is dropped, the player is a guest.
+- Anybody else (a browser, or the app before the owner changes his line): a guest with two random words, no login, the guests' list (`top`).
+- Server: a run with a valid session goes to the Telegram list (one best per player), a run with no session to the guests' list (every result), a run with a broken session is refused ("log in again"). A result's place on its share page is its place in its own list.
+- Telegram's own script is loaded only when Telegram itself opened the page (`tgWebAppVersion` in the address), not in the owner's frame.
+- "Log In With Telegram" is gone from the game; the server's check of its token stays, tested and unused.
+- `TG_BOT_ID` on Vercel is the bot's public number. `TG_APP_LINK` is not used by the game.
+- The owner's page trusts this server with its users' `initData`, which is also their pass to his app while fresh. The game keeps the id and the first name only.
+- Not checked with the real Telegram: the owner's line and a real `initData`.

@@ -70,12 +70,13 @@ for (const junk of [undefined, null, 5, "", "a.b", {}]) assert.equal(readSession
 assert.equal(shownName("  <b>Вася</b>  "), "BВАСЯB"); assert.equal(shownName("😀", "ok_user"), "OK_USER"); assert.equal(shownName("", null), "PLAYER"); assert.equal(shownName("a".repeat(40)).length, 14);
 assert.equal(cardName("Щука Ёж"), "SCHUKA EZH"); assert.equal(cardName("مرحبا"), "PLAYER");
 
-// the list: no guests, one best result per Telegram player, old two-word names stay
+// two lists: Telegram players with one best result each, and guests with every result
 const R = (id, score, x = {}) => ({ id: id.padEnd(16, "0"), name: [3, 7], score, level: 2, won: false, diff: 1, secs: 60, at: now + score, ...x });
 const all = [R("a", 500, { tg: { id: 1, name: "АННА" } }), R("b", 900, { tg: { id: 1, name: "АННА" } }), R("d", 600), R("e", 100, { tg: { id: 2, name: "JOHN" } })];
-assert.deepEqual(ranked(all).map((r) => r.id[0]), ["b", "d", "e"]);
-assert.deepEqual(topOf(all).map((r) => r.name), ["АННА", "LAZY DJ", "JOHN"]);
-assert.deepEqual(placeOf(ranked(all), all[1]), { rank: 1, total: 3 }); assert.deepEqual(placeOf(ranked(all), all[0]), { rank: 3, total: 4 }, "a not-best run sees where it would stand");
+all.push(R("f", 50));
+assert.deepEqual(ranked(all, true).map((r) => r.id[0]), ["b", "e"]); assert.deepEqual(ranked(all).map((r) => r.id[0]), ["d", "f"]);
+assert.deepEqual(topOf(all, true).map((r) => r.name), ["АННА", "JOHN"]); assert.deepEqual(topOf(all).map((r) => r.name), ["LAZY DJ", "LAZY DJ"]);
+assert.deepEqual(placeOf(ranked(all, true), all[1]), { rank: 1, total: 2 }); assert.deepEqual(placeOf(ranked(all, true), all[0]), { rank: 2, total: 3 }, "a not-best run sees where it would stand"); assert.deepEqual(placeOf(ranked(all), all[4]), { rank: 2, total: 2 });
 assert.ok(page(all[0], "https://x", 1, 3).includes("АННА")); assert.ok(!page(R("z", 1, { tg: { id: 3, name: "<B>" } }), "https://x", 1, 1).includes("<B>")); assert.equal(card(all[0]).readUInt32BE(16), 1200);
 
 let redisNote = "Redis store not tested (no local REDIS_URL)";
@@ -107,11 +108,12 @@ if (testRedis) {
   assert.equal((await post("/api/login", { idToken: idToken({ ...claims, iat: Date.now() / 1000, exp: Date.now() / 1000 + 600 }) })).body.name, "JOHN");
   const play = async (extra) => { let t, run; for (let i = 0; i < 6; i++) { t = (await post("/api/start", {})).body; const s = newRun(t.seed), mem = {}, log = []; while (s.mode !== "won" && s.mode !== "over" && s.tick < TPS * 60 * 40) { const v = botInput(s, mem); if (log.length && log[log.length - 2] === v) log[log.length - 1]++; else log.push(v, 1); step(s, v); } run = { s, log }; if (s.mode === "won") break; } return submit(sec, store, { ...t, log: run.log, name: [3, 7], ...extra }, t.ts + (run.s.tick / TPS + 60) * 1000, true); };
   const a = await play({ session: li.body.session }); assert.equal(a.ok.name, "АННА"); assert.equal(a.ok.rank, 1);
-  assert.equal((await play({})).error, "log in first", "no session, no result");
-  assert.equal((await play({ session: li.body.session.slice(0, -2) + "xx" })).error, "log in first", "a broken session too");
-  const top = (await (await fetch(base + "/api/top")).json()).top; assert.deepEqual(top.map((r) => r.name), ["АННА"]);
+  const gst = await play({}); assert.equal(gst.ok.name, "LAZY DJ", "no session: a guest"); assert.equal(gst.ok.rank, 1, "first in the guests' list"); assert.equal(gst.ok.total, 1);
+  assert.equal((await play({ session: li.body.session.slice(0, -2) + "xx" })).error, "log in again", "a broken session is refused, not turned into a guest");
+  const top = await (await fetch(base + "/api/top")).json(); assert.deepEqual(top.topTg.map((r) => r.name), ["АННА"]); assert.deepEqual(top.top.map((r) => r.name), ["LAZY DJ"]);
+  assert.ok((await (await fetch(base + "/" + gst.ok.url)).text()).includes("PLACE 1 OF 1"));
   const html = await (await fetch(base + "/" + a.ok.url)).text(); assert.ok(html.includes("АННА") && html.includes("PLACE 1 OF 1"));
   assert.equal((await fetch(base + "/fonts/ps2p-cyrillic.woff2")).status, 200);
   server.close(); server.closeAllConnections();
 }
-console.log(`telegram ok: 2 honest proofs accepted, 20 forged ones refused, sessions, names, one best score per player, no run without a login. ${redisNote}`);
+console.log(`telegram ok: 2 honest proofs accepted, 20 forged ones refused, sessions, names, two lists (one best score per Telegram player; guests apart). ${redisNote}`);

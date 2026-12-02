@@ -67,9 +67,9 @@ export const server = http.createServer(async (req, res) => {
       return send(res, 200, r.ok);
     }
     if (req.method !== "GET" && req.method !== "HEAD") return send(res, 405, { error: "method" });
-    if (p === "/api/top") return send(res, 200, { top: topOf(await store.all()), tg: publicConf(TG) });
+    if (p === "/api/top") { const all = await store.all(); return send(res, 200, { top: topOf(all), topTg: topOf(all, true), tg: publicConf(TG) }); }
     let m;
-    if ((m = p.match(/^\/r\/([a-f0-9]{16})$/))) { const r = await store.find(m[1]); if (!r) return send(res, 404, "No such result", "text/plain"); const at = placeOf(ranked(await store.all()), r), origin = `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`; return send(res, 200, page(r, origin.replace(/[^\w.:\/-]/g, ""), at.rank, at.total), TYPES[".html"]); }
+    if ((m = p.match(/^\/r\/([a-f0-9]{16})$/))) { const r = await store.find(m[1]); if (!r) return send(res, 404, "No such result", "text/plain"); const at = placeOf(ranked(await store.all(), !!r.tg), r), origin = `${req.headers["x-forwarded-proto"] || "http"}://${req.headers.host}`; return send(res, 200, page(r, origin.replace(/[^\w.:\/-]/g, ""), at.rank, at.total), TYPES[".html"]); }
     if ((m = p.match(/^\/og\/([a-f0-9]{16})\.png$/))) { const r = await store.find(m[1]); if (!r) return send(res, 404, { error: "not found" }); return send(res, 200, card(r), "image/png", { "Cache-Control": "public, max-age=86400" }); }
     if (p === "/music/list.json") { const tracks = fs.existsSync(MUSIC) ? fs.readdirSync(MUSIC).filter((f) => /^[\w.-]+\.mp3$/.test(f)).sort().map((f) => "music/" + f) : []; return send(res, 200, { tracks }); }
     if ((m = p.match(/^\/music\/([\w.-]+\.mp3)$/))) return file(res, MUSIC, m[1], true);

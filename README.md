@@ -87,7 +87,7 @@ Settings of the local server, all optional:
 | `MUSIC_DIR` | folder with the songs, `music/` by default |
 | `DEV=1` | also serves the test bot: open `/?bot&fast=4` and it plays by itself |
 | `REDIS_URL` | keep scores in Redis, not in a file (set by `docker-compose.yml`) |
-| `TG_BOT_ID`, `TG_APP_LINK` | turn the Telegram login on (see below) |
+| `TG_BOT_ID` | the bot's number; turns the Telegram login on (see below) |
 
 ## How it is built
 
@@ -121,7 +121,7 @@ The live version runs on Vercel: the build copies the static files to `public/`,
 
 ### Telegram login
 
-Optional. Without it a player gets a name of two random words. With `TG_BOT_ID` set, a player logs in with Telegram and the top list shows first names: inside Telegram as a Mini App, in a browser with "Log In With Telegram". Both proofs are checked with Telegram's public keys and the bot's numeric id, so the server never holds the bot's token.
+Optional, set by `TG_BOT_ID`. A player who comes from the Capybara Social app in Telegram is logged in with no tap and goes to a top list of Telegram first names, one best score per person. Everybody else plays as a guest under two random words and has a list of their own. The app opens the game in a frame and adds its Mini App data to the address (`#tgWebAppData=...`); the server checks that data with Telegram's public key and the bot's numeric id, so it never holds the bot's token. The server can also check a "Log In With Telegram" token, but the game does not offer that login.
 
 ## Art, sound and music
 
