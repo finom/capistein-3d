@@ -1,6 +1,6 @@
 # Capistein 3D
 
-A 90s-style first-person maze shooter that runs in the browser, on a phone or a laptop. You are a capybara stuck in an office. Five floors, five bosses, one party on the roof.
+A 90s-style first-person maze shooter that runs in the browser, on a phone or a laptop. You are a capybara stuck in an office with five floors, a boss on each, and a party on the roof.
 
 **Play: https://capistein-3d.vercel.app**
 
@@ -28,13 +28,13 @@ On a phone the game is a portrait screen with a walk stick and a fire button:
 
 ## The game
 
-- **Five levels:** Monday Morning, Meeting Room, Accounting, IT Department, Last Floor. Each one is a maze with enemies, pickups, a key card, a locked door and a boss. Behind the boss waits a friend; touch the friend to finish the level.
-- **Bosses:** The Alarm, The Meeting, The Spreadsheet, Claude Code, Deadline.
-- **Enemies:** laptops, alarm clocks, flying emails, printers, telephones and a video call that slows you down.
-- **Mood** is health. At zero a life is lost and the level starts again. Wine gives mood back.
-- **Weapons:** a confetti cannon (endless), a balloon blaster, a disco launcher.
-- **Friends are perks:** more top mood, slow mood regrowth, a double hit, faster walking.
-- **Modes:** easy, normal, hard. They change damage, enemy health, lives and the final score.
+- Five levels: Monday Morning, Meeting Room, Accounting, IT Department, Last Floor. Each one is a maze with enemies, pickups, a key card, a locked door and a boss. Behind the boss waits a friend; touch the friend to finish the level.
+- Bosses: The Alarm, The Meeting, The Spreadsheet, Claude Code, Deadline.
+- Enemies: laptops, alarm clocks, flying emails, printers, telephones and a video call that slows you down.
+- Mood is health. At zero a life is lost and the level starts again. Wine gives mood back.
+- Weapons: a confetti cannon (endless), a balloon blaster, a disco launcher.
+- Friends are perks: more top mood, slow mood regrowth, a double hit, faster walking.
+- Modes: easy, normal, hard. They change damage, enemy health, lives and the final score.
 - After the last boss: the party, your score, a share link and a place in the top list.
 
 ## Controls
@@ -109,11 +109,11 @@ No framework and no game engine: plain JavaScript modules, a `<canvas>` and the 
 
 The same inputs give the same run on any machine. The browser keeps only the list of inputs; to save a score it sends that list, and the server plays the whole run again and stores the score it gets.
 
-- The server gives every run its seed and a signed ticket. One ticket, one result.
+- The server gives every run its seed and a signed ticket, good for one result.
 - A run cannot be sent sooner than it takes to play it.
 - The mode goes with the run, and the server replays by that mode's rules.
 
-The limit: a program that really plays the game well gets a real score. Only an invented score is ruled out.
+The limit: a program that really plays the game well gets a real score. The check rules out only invented scores.
 
 ### Hosting
 
