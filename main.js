@@ -3,7 +3,7 @@
 import { LEVELS } from "./levels.js";
 import { TPS, newRun, step, replay, encode, cos, sin, los, WEAPON, ENEMY, DIFF } from "./sim.js";
 import { W, VH, FULL, cv, ART, loadArt, label, setTheme, setView, view, EGGS } from "./render.js";
-import { NAME_A, NAME_B } from "./names.js";
+import { NAME_A, NAME_B, cleanName } from "./names.js";
 
 const canvas = document.getElementById("game"), g = canvas.getContext("2d"); g.imageSmoothingEnabled = false;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), CX = W / 2;
@@ -41,9 +41,10 @@ let diff = [0, 1, 2].includes(store.get("diff")) ? store.get("diff") : 1; // 0 e
 let name = store.get("name") || [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)];
 // The Telegram login (lib/tg.mjs): tg is what the server says about it, me is the session of a player who came from the Telegram app.
 // The page that opens the game there adds #tgWebAppData=<its initData>; Telegram itself also adds tgWebAppVersion. Anyone else is a guest.
-const hash = new URLSearchParams(location.hash.slice(1)), initData = hash.get("tgWebAppData") || "";
+// The Capybara Social page may also add #name=<the player's Telegram first name>: shown and saved as the name, in the guests' list (nothing proves it).
+const hash = new URLSearchParams(location.hash.slice(1)), initData = hash.get("tgWebAppData") || "", nick = cleanName(hash.get("name"));
 let tg = { on: false }, me = initData ? store.get("tg") : null, loginSays = ""; if (!me || typeof me.session !== "string" || !(me.until > Date.now() + 864e5)) me = null;
-const inTg = () => tg.on && !!initData, who = () => (inTg() && me ? me.name : NAME_A[name[0]] + " " + NAME_B[name[1]]);
+const inTg = () => tg.on && !!initData, who = () => (inTg() && me ? me.name : nick || NAME_A[name[0]] + " " + NAME_B[name[1]]);
 let top = [], end = null, saved = store.get("run"), msg = null, parts = [], booms = [], seen = new Set(), prev = null, acc = 0, last = 0, frameN = 0, buttons = [], shake = 0, online = true;
 
 // ---------- sound ----------
@@ -105,7 +106,7 @@ function continueRun() { audio(); const st = replay(saved.seed, saved.log, undef
 async function finish() {
   scr = s.mode === "won" ? "party" : "end"; partyT = 0; store.del("run"); end = { score: s.score, level: s.level + 1, won: s.mode === "won", state: "sending" }; if (s.mode === "won") playMusic(true);
   if (!run.id) { end.state = "offline"; return; }
-  try { const r = await api("api/submit", { id: run.id, seed: run.seed, ts: run.ts, sig: run.sig, log: run.log, name, diff: run.diff, session: inTg() && me ? me.session : undefined }); Object.assign(end, r, { state: "ok" }); loadTop(); } catch (e) { end.state = "refused"; end.why = e.message; }
+  try { const r = await api("api/submit", { id: run.id, seed: run.seed, ts: run.ts, sig: run.sig, log: run.log, name, diff: run.diff, session: inTg() && me ? me.session : undefined, nick: nick || undefined }); Object.assign(end, r, { state: "ok" }); loadTop(); } catch (e) { end.state = "refused"; end.why = e.message; }
 }
 function say(text, ticks = 75) { msg = { text, t: ticks }; if (window.__says) window.__says.push([s ? s.level + 1 : 0, text]); /* a test hook */ }
 // what a boss says during its fight (by kind): the next line every 5 seconds, when nothing else is on screen
@@ -364,7 +365,7 @@ function drawTitle() {
   DIFF.forEach((d, i) => button(d.name, CX - 62 + i * 62, y, 58, () => { diff = i; store.set("diff", i); sfx("ui"); }, false, i === diff ? "#FFE14A" : "#8A90D8")); y += 24;
   label(g, ["MORE LIVES, HALF SCORE", "THE USUAL RULES", "2 LIVES, SCORE X1.5"][diff], CX, y + 4, 8, "#8A90D8", { stroke: null, maxW: 262 }); y += 14;
   label(g, "YOU ARE:", CX, y + 4, 8, "#8A90D8", { stroke: null });
-  if (inTg() && me) label(g, me.name, CX, y + 22, 16, "#B9C0FF", { maxW: 262 });
+  if ((inTg() && me) || nick) label(g, who(), CX, y + 22, 16, "#B9C0FF", { maxW: 262 });
   else button(NAME_A[name[0]] + " " + NAME_B[name[1]], CX, y + 12, 190, () => { name = [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)]; store.set("name", name); sfx("ui"); }, false, "#B9C0FF");
   y += 44;
   label(g, online ? "TOP PARTY ANIMALS" : "NO SERVER: SCORES ARE NOT SAVED", CX, y, 8, "#FF8A8A", { maxW: 262 }); y += 14;

@@ -123,6 +123,8 @@ The live version runs on Vercel: the build copies the static files to `public/`,
 
 Optional, set by `TG_BOT_ID`. A player who comes from the Capybara Social app in Telegram is logged in with no tap and goes to a top list of Telegram first names, one best score per person. Everybody else plays as a guest under two random words and has a list of their own. The app opens the game in a frame and adds its Mini App data to the address (`#tgWebAppData=...`); the server checks that data with Telegram's public key and the bot's numeric id, so it never holds the bot's token. The server can also check a "Log In With Telegram" token, but the game does not offer that login.
 
+The app can also add the player's name alone (`#name=...`). The game then shows and saves that name in place of the two random words, in the guests' list. Nothing proves such a name, so anybody can put any name there.
+
 ## Art, sound and music
 
 - Sprites were made with an image model and cut into frames with the scripts in `art/`; walls, the HUD and the party are drawn by code.

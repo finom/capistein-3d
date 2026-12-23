@@ -113,3 +113,10 @@ This replaces "nobody plays without the login" and the browser login above.
 - `TG_BOT_ID` on Vercel is the bot's public number. `TG_APP_LINK` is not used by the game.
 - The owner's page trusts this server with its users' `initData`, which is also their pass to his app while fresh. The game keeps the id and the first name only.
 - Not checked with the real Telegram: the owner's line and a real `initData`.
+
+## A name from the address (2026-12-23, the user's go)
+
+- The owner's page did not send `initData`. It has a switch "My name on the leaderboard" and, when on, opens the frame with `#name=` + the player's Telegram first name. The user's decision: the game adapts to that.
+- The game reads `name` from the address, cleans it like a Telegram name (letters, digits, a few signs, capitals, 14 at most; `cleanName` in `names.js`) and shows it under "YOU ARE:" with no button to change it.
+- The run is sent with `nick`; the server cleans it again and keeps it on the result. Such a run is in the guests' list, under that name; every result counts, there is no "one best per player".
+- Nothing proves the name: anybody can open the game with any `#name=`. A proved name still needs `#tgWebAppData=`, which wins when both are there.

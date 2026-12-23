@@ -70,6 +70,8 @@ for (const junk of [undefined, null, 5, "", "a.b", {}]) assert.equal(readSession
 assert.equal(shownName("  <b>Вася</b>  "), "BВАСЯB"); assert.equal(shownName("😀", "ok_user"), "OK_USER"); assert.equal(shownName("", null), "PLAYER"); assert.equal(shownName("a".repeat(40)).length, 14);
 assert.equal(cardName("Щука Ёж"), "SCHUKA EZH"); assert.equal(cardName("مرحبا"), "PLAYER");
 
+// a name from the address, with the login on and no session: a guest's result under that name
+assert.equal(shown({ name: [3, 7], nick: "АННА" }), "АННА"); assert.equal(shown({ name: [3, 7], nick: "X", tg: { id: 1, name: "JOHN" } }), "JOHN"); assert.equal(shown({ name: [3, 7] }), "LAZY DJ");
 // two lists: Telegram players with one best result each, and guests with every result
 const R = (id, score, x = {}) => ({ id: id.padEnd(16, "0"), name: [3, 7], score, level: 2, won: false, diff: 1, secs: 60, at: now + score, ...x });
 const all = [R("a", 500, { tg: { id: 1, name: "АННА" } }), R("b", 900, { tg: { id: 1, name: "АННА" } }), R("d", 600), R("e", 100, { tg: { id: 2, name: "JOHN" } })];

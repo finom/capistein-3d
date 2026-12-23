@@ -33,6 +33,7 @@ no({ ...good, log: [0, 30 * 60 * 91] }, "bad log");
 no({ ...good, log: "x" }, "bad log");
 no({ ...good, name: [99, 0] }, "bad name");
 no({ ...good, name: ["<b>", 0] }, "bad name");
+no({ ...good, nick: 5 }, "bad name"); no({ ...good, nick: "A".repeat(101) }, "bad name");
 no({ ...good, diff: 7 }, "bad mode"); no({ ...good, diff: "2" }, "bad mode");
 // the same inputs claimed as hard: replayed by the hard rules, so never the honest score times 1.5
 { const h = check({ ...good, diff: 2 }, later); assert.ok(h.error || h.ok.score !== Math.round(s.score * 1.5)); }
@@ -42,6 +43,9 @@ const ok = check({ ...good, score: 9999999 }, later); assert.equal(ok.ok.score, 
 // a changed input gives another result, never the honest one with a higher score claimed
 const bent = log.slice(); bent[40] = (bent[40] + 7) % 25; const b = check({ ...good, log: bent }, later); assert.ok(b.error || b.ok.score !== undefined);
 
+// a name from the address: cleaned, cut to 14, capitals; markup and emoji never reach the list; an empty one falls back to the two words
+assert.equal(check({ ...good, nick: " <b>анна</b> 🎉 " }, later).ok.nick, "BАННАB"); assert.equal(check({ ...good, nick: "@some_long_user_name_here" }, later).ok.nick, "SOME_LONG_USER");
+assert.equal(check({ ...good, nick: "🎉🎉" }, later).ok.nick, undefined); assert.equal(check(good, later).ok.nick, undefined);
 // store it the way the server does, then: the ticket is used, the top list and the share page show it
 const { submit } = await import("./lib/core.mjs"); const fs2 = await import("node:fs"); const secret = fs2.readFileSync(path.join(process.env.DATA_DIR, "secret"), "utf8").trim();
 const first = await submit(secret, store, good, later); assert.equal(first.ok.score, s.score); assert.equal(first.ok.rank, 1);
@@ -51,5 +55,10 @@ const pg = await fetch(base + "/r/" + t.id); assert.equal(pg.status, 200); const
 const og = await fetch(base + "/og/" + t.id + ".png"); assert.equal(og.headers.get("content-type"), "image/png"); const buf = Buffer.from(await og.arrayBuffer()); assert.equal(buf.readUInt32BE(16), 1200); fs.writeFileSync(path.join(process.env.DATA_DIR, "card.png"), buf);
 // files: the game is served, nothing else
 for (const [p, code] of [["/", 200], ["/main.js", 200], ["/sim.js", 200], ["/art/boss-a.png", 200], ["/server.mjs", 404], ["/data/secret", 404], ["/art/..%2Fdata%2Fsecret", 404], ["/bot.mjs", 404], ["/r/0000000000000000", 404]]) assert.equal((await fetch(base + p)).status, code, p);
-console.log(`server ok: honest run ${s.score} accepted, 11 fakes refused; card ${process.env.DATA_DIR}/card.png`);
+// a second run with a name from the address: in the same list, under that name, on its share page too
+{ const t2 = (await post("/api/start", {})).body, r2 = botRun(t2.seed), l2 = t2.ts + (r2.s.tick / TPS + 60) * 1000;
+  const sub = await submit(secret, store, { ...t2, log: r2.log, name, nick: "Анна" }, l2); assert.equal(sub.ok.name, "АННА");
+  const top2 = await (await fetch(base + "/api/top")).json(); assert.equal(top2.top.length, 2); assert.ok(top2.top.some((r) => r.name === "АННА") && top2.top.some((r) => r.name === "LAZY DJ")); assert.equal(top2.topTg.length, 0);
+  assert.ok((await (await fetch(base + "/r/" + t2.id)).text()).includes("АННА")); }
+console.log(`server ok: honest run ${s.score} accepted, 13 fakes refused, a name from the address kept; card ${process.env.DATA_DIR}/card.png`);
 server.close();
