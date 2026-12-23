@@ -118,5 +118,6 @@ This replaces "nobody plays without the login" and the browser login above.
 
 - The owner's page did not send `initData`. It has a switch "My name on the leaderboard" and, when on, opens the frame with `#name=` + the player's Telegram first name. The user's decision: the game adapts to that.
 - The game reads `name` from the address, cleans it like a Telegram name (letters, digits, a few signs, capitals, 14 at most; `cleanName` in `names.js`) and shows it under "YOU ARE:" with no button to change it.
-- The run is sent with `nick`; the server cleans it again and keeps it on the result. Such a run is in the guests' list, under that name; every result counts, there is no "one best per player".
+- The run is sent with `nick`; the server cleans it again and keeps it on the result.
+- 2026-12-24, the user's go: a run with a name goes to the names' list (`topTg`, the same list as proved Telegram players), one best score per name: the name itself is the player, so two people with one name share a line. A run without a name stays in the guests' list. A player who came with a name sees the names' list on the title.
 - Nothing proves the name: anybody can open the game with any `#name=`. A proved name still needs `#tgWebAppData=`, which wins when both are there.

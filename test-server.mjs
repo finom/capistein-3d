@@ -55,10 +55,11 @@ const pg = await fetch(base + "/r/" + t.id); assert.equal(pg.status, 200); const
 const og = await fetch(base + "/og/" + t.id + ".png"); assert.equal(og.headers.get("content-type"), "image/png"); const buf = Buffer.from(await og.arrayBuffer()); assert.equal(buf.readUInt32BE(16), 1200); fs.writeFileSync(path.join(process.env.DATA_DIR, "card.png"), buf);
 // files: the game is served, nothing else
 for (const [p, code] of [["/", 200], ["/main.js", 200], ["/sim.js", 200], ["/art/boss-a.png", 200], ["/server.mjs", 404], ["/data/secret", 404], ["/art/..%2Fdata%2Fsecret", 404], ["/bot.mjs", 404], ["/r/0000000000000000", 404]]) assert.equal((await fetch(base + p)).status, code, p);
-// a second run with a name from the address: in the same list, under that name, on its share page too
+// runs with a name from the address: in the names' list, one best per name, place counted there; the guest's list keeps the guest
 { const t2 = (await post("/api/start", {})).body, r2 = botRun(t2.seed), l2 = t2.ts + (r2.s.tick / TPS + 60) * 1000;
-  const sub = await submit(secret, store, { ...t2, log: r2.log, name, nick: "Анна" }, l2); assert.equal(sub.ok.name, "АННА");
-  const top2 = await (await fetch(base + "/api/top")).json(); assert.equal(top2.top.length, 2); assert.ok(top2.top.some((r) => r.name === "АННА") && top2.top.some((r) => r.name === "LAZY DJ")); assert.equal(top2.topTg.length, 0);
+  const sub = await submit(secret, store, { ...t2, log: r2.log, name, nick: "Анна" }, l2); assert.equal(sub.ok.name, "АННА"); assert.deepEqual([sub.ok.rank, sub.ok.total], [1, 1]);
+  const t3 = (await post("/api/start", {})).body, r3 = botRun(t3.seed), sub3 = await submit(secret, store, { ...t3, log: r3.log, name: [1, 1], nick: " анна " }, t3.ts + (r3.s.tick / TPS + 60) * 1000); assert.equal(sub3.ok.name, "АННА");
+  const top2 = await (await fetch(base + "/api/top")).json(); assert.deepEqual(top2.top.map((r) => r.name), ["LAZY DJ"]); assert.deepEqual(top2.topTg.map((r) => [r.name, r.score]), [["АННА", Math.max(r2.s.score, r3.s.score)]]);
   assert.ok((await (await fetch(base + "/r/" + t2.id)).text()).includes("АННА")); }
 console.log(`server ok: honest run ${s.score} accepted, 13 fakes refused, a name from the address kept; card ${process.env.DATA_DIR}/card.png`);
 server.close();

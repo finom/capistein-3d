@@ -72,6 +72,8 @@ assert.equal(cardName("Щука Ёж"), "SCHUKA EZH"); assert.equal(cardName("م
 
 // a name from the address, with the login on and no session: a guest's result under that name
 assert.equal(shown({ name: [3, 7], nick: "АННА" }), "АННА"); assert.equal(shown({ name: [3, 7], nick: "X", tg: { id: 1, name: "JOHN" } }), "JOHN"); assert.equal(shown({ name: [3, 7] }), "LAZY DJ");
+{ const N = (id, score, nick) => ({ id: id.padEnd(16, "0"), name: [3, 7], score, level: 2, won: false, diff: 1, secs: 60, at: 1, nick }), l = [N("a", 5, "АННА"), N("b", 9, "АННА"), N("c", 7, "JOHN"), { ...N("d", 8), nick: undefined }, { ...N("e", 6), nick: undefined, tg: { id: 1, name: "АННА" } }];
+  assert.deepEqual(ranked(l, true).map((r) => r.id[0]), ["b", "c", "e"], "a name is one player; a Telegram player of the same name is another"); assert.deepEqual(ranked(l).map((r) => r.id[0]), ["d"]); }
 // two lists: Telegram players with one best result each, and guests with every result
 const R = (id, score, x = {}) => ({ id: id.padEnd(16, "0"), name: [3, 7], score, level: 2, won: false, diff: 1, secs: 60, at: now + score, ...x });
 const all = [R("a", 500, { tg: { id: 1, name: "АННА" } }), R("b", 900, { tg: { id: 1, name: "АННА" } }), R("d", 600), R("e", 100, { tg: { id: 2, name: "JOHN" } })];

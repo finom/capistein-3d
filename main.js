@@ -41,7 +41,7 @@ let diff = [0, 1, 2].includes(store.get("diff")) ? store.get("diff") : 1; // 0 e
 let name = store.get("name") || [Math.floor(Math.random() * NAME_A.length), Math.floor(Math.random() * NAME_B.length)];
 // The Telegram login (lib/tg.mjs): tg is what the server says about it, me is the session of a player who came from the Telegram app.
 // The page that opens the game there adds #tgWebAppData=<its initData>; Telegram itself also adds tgWebAppVersion. Anyone else is a guest.
-// The Capybara Social page may also add #name=<the player's Telegram first name>: shown and saved as the name, in the guests' list (nothing proves it).
+// The Capybara Social page may also add #name=<the player's Telegram first name>: shown and saved as the name, in the names' list (nothing proves it).
 const hash = new URLSearchParams(location.hash.slice(1)), initData = hash.get("tgWebAppData") || "", nick = cleanName(hash.get("name"));
 let tg = { on: false }, me = initData ? store.get("tg") : null, loginSays = ""; if (!me || typeof me.session !== "string" || !(me.until > Date.now() + 864e5)) me = null;
 const inTg = () => tg.on && !!initData, who = () => (inTg() && me ? me.name : nick || NAME_A[name[0]] + " " + NAME_B[name[1]]);
@@ -85,7 +85,7 @@ function playMusic(party) {
 
 // ---------- the server ----------
 async function api(path, body) { const r = await fetch(path, body ? { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) } : undefined); if (!r.ok) throw new Error(String(r.status)); return r.json(); }
-async function loadTop() { try { const r = await api("api/top"); tg = r.tg || { on: false }; top = (inTg() && r.topTg) || r.top; online = true; } catch { online = false; } }
+async function loadTop() { try { const r = await api("api/top"); tg = r.tg || { on: false }; top = ((inTg() || nick) && r.topTg) || r.top; online = true; } catch { online = false; } }
 const script = (src) => new Promise((ok) => { const el = document.createElement("script"); el.src = src; el.onload = () => ok(true); el.onerror = () => ok(false); document.head.append(el); });
 async function tgLogin(proof) { loginSays = "LOGGING IN..."; try { me = await api("api/login", proof); store.set("tg", me); loginSays = ""; } catch { me = null; store.del("tg"); loginSays = "LOGIN FAILED"; } } // a refused proof also ends an older session kept here
 // From the Telegram app the login needs no tap. A browser has no login: a guest plays under two random words.
